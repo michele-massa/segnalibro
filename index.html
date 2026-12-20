@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segnalibro con lo sguardo</title>
+<meta name="claude:search" content="Lettore per telefono che segue lo sguardo con la fotocamera frontale. Evidenzia le righe già lette e si ferma mettendo un segno quando si distoglie lo sguardo, così si ritrova il punto. Simile a un segnalibro automatico o a un eye tracker per la lettura.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#16181d,#ececef);--mute:light-dark(#5b6070,#a3a7b3);--line:light-dark(#e4e6ec,#2a2d35);--read:light-dark(#fff3b0,#3b3617);--cur:light-dark(#ffd43b,#7d6611);--mark:#ff6a13;--acc:light-dark(#1d4ed8,#7aa2ff);--ok:#16a34a;--warn:#f59e0b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;min-height:54px;padding:0 22px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+#chip{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-right:auto}
+#chip i{width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}
+#chip.on i{background:var(--ok)}#chip.off i{background:var(--mark)}
+header button{padding:0 11px;font-size:15px}
+</style>
+<header>
+  <div id="chip"><i></i><span id="chipT">Pronto</span></div>
+  <button id="fMinus" aria-label="Testo più piccolo">A−</button>
+  <button id="fPlus" aria-label="Testo più grande">A+</button>
+  <button id="recal">Calibra</button>
+  <button id="edit">Testo</button>
+</header>
+
+<style>
+#setup{max-width:760px;margin:0 auto;padding:22px 16px 40px}
+#setup h1{font:700 34px/1.08 Inter,sans-serif;margin:6px 0 10px}
+#setup p{color:var(--mute);margin:0 0 16px}
+textarea{width:100%;height:42vh;font:18px/1.5 Literata,Georgia,serif;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.small{font-size:14px;color:var(--mute)}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);font-weight:600;cursor:pointer}
+label.file input{display:none}
+#err{color:var(--mark);font-weight:600;margin-top:12px}
+</style>
+<section id="setup">
+  <h1>Leggi, il segno lo mette lo sguardo</h1>
+  <p>Incolla il testo. La fotocamera frontale segue i tuoi occhi: le righe lette si colorano e, quando guardi altrove, compare il segno arancione dove eri arrivato.</p>
+  <textarea id="txt" aria-label="Testo da leggere"></textarea>
+  <div class="row">
+    <button class="main" id="start">Inizia a leggere</button>
+    <label class="file">Carica .txt<input type="file" id="file" accept=".txt,text/plain"></label>
+    <button id="reset">Azzera segno</button>
+  </div>
+  <div id="err" role="alert"></div>
+  <p class="small" style="margin-top:14px">Le immagini della fotocamera restano sul telefono: non vengono inviate da nessuna parte.</p>
+</section>
+
+<style>
+#reader{position:relative;max-width:720px;margin:0 auto;padding:18px 18px 55vh;font-family:Literata,Georgia,serif;font-size:21px;line-height:1.75}
+#reader p{margin:0 0 1em}
+#reader span{border-radius:3px;transition:background .25s}
+#reader span.r{background:var(--read)}
+#reader span.c{background:var(--cur)}
+#reader span.b{background:var(--cur);box-shadow:0 2px 0 var(--mark)}
+#tag{position:absolute;left:-2px;transform:translateY(-100%);background:var(--mark);color:#fff;font:700 14px Inter,sans-serif;padding:3px 10px;border-radius:8px 8px 8px 0;pointer-events:none}
+#tag.flash{animation:fl 1s ease 2}
+@keyframes fl{50%{transform:translateY(-100%) scale(1.15)}}
+#sample{font:14px Inter,sans-serif;color:var(--mute);margin-bottom:10px}
+</style>
+<main id="reader" hidden><div id="sample" hidden>Testo di prova</div><div id="text"></div><div id="tag" hidden>Eri qui</div></main>
+
+<style>
+#calib{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center}
+#calMsg{max-width:420px;padding:24px;text-align:center}
+#calMsg h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 12px}
+#calMsg p{color:var(--mute);margin:0 0 20px}
+#dot{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 25%,transparent);transition:left .45s,top .45s,transform .3s}
+#dot.grab{transform:scale(.45)}
+#gaze{position:fixed;z-index:15;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid var(--acc);pointer-events:none}
+#cam{position:fixed;right:10px;bottom:10px;z-index:16;width:76px;height:100px;object-fit:cover;border-radius:14px;border:3px solid var(--mute);transform:scaleX(-1);background:#000}
+#cam.on{border-color:var(--ok)}#cam.off{border-color:var(--mark)}
+#tools{position:fixed;left:10px;bottom:10px;z-index:16}
+#tools button{font-size:14px;min-height:40px;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+</style>
+<div id="calib" hidden>
+  <div id="calMsg">
+    <h2 id="calH">Calibrazione</h2>
+    <p id="calP">Tieni il telefono come quando leggi. Segui il punto blu solo con gli occhi, tenendo la testa ferma. Dura circa 15 secondi.</p>
+    <button class="main" id="calGo">Via</button>
+  </div>
+  <div id="dot" hidden></div>
+</div>
+<div id="gaze" hidden></div>
+<video id="cam" playsinline muted hidden></video>
+<div id="tools" hidden><button id="showGaze">Mostra sguardo</button></div>
+
+<script type="module">
+{
+const VER='0.10.14',BASE=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const KEY='segnalibro-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAMPLE=`Questo è un testo di prova per vedere come funziona il segnalibro con lo sguardo. Leggilo con calma, riga dopo riga, come faresti con un articolo qualsiasi.
+
+Mentre leggi, la riga che stai guardando diventa gialla e quelle che hai già letto restano colorate più chiare. Non serve toccare niente: basta leggere.
+
+Adesso prova a distogliere lo sguardo dal telefono per un paio di secondi, per esempio guardando fuori dalla finestra. Quando torni sulla pagina trovi un segno arancione con scritto «Eri qui» sulla riga dove eri arrivato.
+
+Se il segno è finito sulla riga sbagliata, tocca la riga giusta: il programma si corregge e impara a stimare meglio dove guardi. Se sbaglia spesso, premi Calibra in alto e rifai la calibrazione con più luce sul viso.
+
+La precisione dipende dalla fotocamera e dalla luce. Funziona meglio con il telefono fermo, il viso ben illuminato e il testo grande. Con i pulsanti A− e A+ puoi cambiare la dimensione del testo in qualsiasi momento.
+
+Questa è l'ultima parte del testo di prova. Puoi tornare alla schermata iniziale con il pulsante Testo e incollare quello che vuoi leggere davvero, oppure caricare un file di testo dal telefono.`;
+
+const S={state:'setup',words:[],lines:[],cur:0,maxWord:-1,font:21,text:'',W:null,mu:null,sd:null,yOff:0,yawC:0,pitchC:0,showGaze:false};
+let fl=null,stream=null,lock=null,collecting=null,samples=[],hist=[],gx=0,gy=0,cand=-1,candT=0,onSince=0,offSince=0,blinkSince=0,lastVT=-1;
+
+/* ---------- salvataggio ---------- */
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function save(){try{const w=S.lines[S.cur]?.s??0;localStorage.setItem(KEY,JSON.stringify({text:S.text,word:w,maxWord:S.maxWord,font:S.font}))}catch(e){}}
+const saved=load();
+$('txt').value=saved.text||SAMPLE;
+if(saved.font)S.font=saved.font;
+
+/* ---------- testo e righe ---------- */
+function build(text){
+  const paras=text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  $('text').innerHTML=paras.map(p=>'<p>'+p.split(/\s+/).map(w=>'<span>'+esc(w)+' </span>').join('')+'</p>').join('');
+  S.words=[...$('text').querySelectorAll('span')];
+  $('sample').hidden=text.trim()!==SAMPLE.trim();
+}
+function layout(){
+  $('reader').style.fontSize=S.font+'px';
+  S.lines=[];let last=-1e9,cur=null;
+  S.words.forEach((w,i)=>{const r=w.getBoundingClientRect(),t=r.top+scrollY;
+    if(Math.abs(t-last)>4){cur={s:i,e:i,top:t,bot:t+r.height};S.lines.push(cur);last=t}
+    else{cur.e=i;cur.bot=Math.max(cur.bot,t+r.height)}});
+}
+function lineOfWord(i){for(let k=0;k<S.lines.length;k++)if(i<=S.lines[k].e)return k;return Math.max(0,S.lines.length-1)}
+function nearestLine(docY){let best=0,bd=1e9;S.lines.forEach((l,i)=>{const d=Math.abs((l.top+l.bot)/2-docY);if(d<bd){bd=d;best=i}});return best}
+function paint(){
+  const c=S.lines[S.cur],paused=S.state==='paused';
+  S.words.forEach((w,i)=>{let k='';if(i<=S.maxWord)k='r';if(c&&i>=c.s&&i<=c.e)k=paused?'b':'c';if(w.className!==k)w.className=k});
+  const tag=$('tag');
+  if(paused&&c){tag.hidden=false;tag.style.top=(c.top-$('reader').getBoundingClientRect().top-scrollY)+'px'}
+  else if(!tag.classList.contains('flash'))tag.hidden=true;
+}
+function setCur(li,force){
+  if(li<0||li>=S.lines.length)return;
+  S.cur=li;
+  S.maxWord=force?S.lines[li].e:Math.max(S.maxWord,S.lines[li].e);
+  paint();save();
+}
+function relayout(){const w=S.lines[S.cur]?.s??0;layout();S.cur=lineOfWord(w);paint()}
+
+/* ---------- regressione (ridge) ---------- */
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+  for(let r=i+1;r<n;r++){const f=A[r][i]/(A[i][i]||1e-9);for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+  const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/(A[i][i]||1e-9)}return x}
+function fit(X,Y,lam){
+  const k=X[0].length,n=X.length;
+  const mu=Array(k).fill(0),sd=Array(k).fill(0);
+  X.forEach(v=>v.forEach((x,j)=>mu[j]+=x/n));X.forEach(v=>v.forEach((x,j)=>sd[j]+=(x-mu[j])**2/n));
+  for(let j=0;j<k;j++)sd[j]=Math.sqrt(sd[j])||1;
+  const Z=X.map(v=>[1,...v.map((x,j)=>(x-mu[j])/sd[j])]);
+  const A=Array.from({length:k+1},()=>Array(k+1).fill(0)),b=Array(k+1).fill(0);
+  Z.forEach((z,r)=>{for(let i=0;i<=k;i++){b[i]+=z[i]*Y[r];for(let j=0;j<=k;j++)A[i][j]+=z[i]*z[j]}});
+  for(let i=1;i<=k;i++)A[i][i]+=lam;
+  return{w:solve(A,b),mu,sd};
+}
+function pred(m,v){let s=m.w[0];v.forEach((x,j)=>s+=m.w[j+1]*(x-m.mu[j])/m.sd[j]);return s}
+
+/* ---------- caratteristiche del viso ---------- */
+function feat(res){
+  const L=res.faceLandmarks?.[0];if(!L)return null;
+  const b={};(res.faceBlendshapes?.[0]?.categories||[]).forEach(c=>b[c.categoryName]=c.score);
+  const m=res.facialTransformationMatrixes?.[0]?.data||[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  const yaw=Math.atan2(m[8],m[10]),pitch=Math.asin(Math.max(-1,Math.min(1,-m[9])));
+  const ir=(c,a,e,t,d)=>{const w=(L[e].x-L[a].x)||1e-6,h=(L[d].y-L[t].y)||1e-6;return[(L[c].x-L[a].x)/w,(L[c].y-L[t].y)/h]};
+  const [lx,ly]=ir(468,33,133,159,145),[rx,ry]=ir(473,362,263,386,374);
+  const g=k=>b[k]||0;
+  const blink=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2>0.7;
+  const v=[g('eyeLookDownLeft')+g('eyeLookDownRight'),g('eyeLookUpLeft')+g('eyeLookUpRight'),g('eyeLookInLeft')-g('eyeLookOutLeft'),g('eyeLookOutRight')-g('eyeLookInRight'),pitch,yaw,(ly+ry)/2,(lx+rx)/2,L[1].x,L[1].y,g('eyeBlinkLeft')+g('eyeBlinkRight')];
+  return{v,blink,yaw,pitch};
+}
+
+/* ---------- avvio fotocamera e modello ---------- */
+async function startCam(){
+  if(fl&&stream)return;
+  if(!isSecureContext)throw new Error('Apri la pagina da un indirizzo https: la fotocamera funziona solo lì.');
+  showCalMsg('Un momento','Accendo la fotocamera e carico il riconoscimento del viso (pochi MB, solo la prima volta).',false);
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  const cam=$('cam');cam.srcObject=stream;cam.hidden=false;await cam.play();
+  const {FaceLandmarker,FilesetResolver}=await import(BASE+'/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks(BASE+'/wasm');
+  const o=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+  try{fl=await FaceLandmarker.createFromOptions(fs,o('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(fs,o('CPU'))}
+  requestAnimationFrame(loop);
+}
+async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake()}else if(S.state==='reading')pause()});
+
+/* ---------- calibrazione ---------- */
+const PTS=[[.5,.07],[.5,.28],[.5,.5],[.5,.72],[.5,.93],[.14,.18],[.86,.18],[.14,.82],[.86,.82],[.5,.4],[.5,.6]];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function showCalMsg(h,p,btn){$('calib').hidden=false;$('calMsg').hidden=false;$('dot').hidden=true;$('calH').textContent=h;$('calP').textContent=p;$('calGo').hidden=!btn}
+function askCalib(){S.state='calibwait';chip('','Calibrazione');showCalMsg('Calibrazione','Tieni il telefono come quando leggi. Segui il punto blu solo con gli occhi, tenendo la testa ferma. Dura circa 15 secondi.',true)}
+async function calibrate(){
+  S.state='calib';$('calMsg').hidden=true;const dot=$('dot');dot.hidden=false;samples=[];
+  for(const p of PTS){dot.classList.remove('grab');dot.style.left=p[0]*innerWidth+'px';dot.style.top=p[1]*innerHeight+'px';
+    await wait(750);dot.classList.add('grab');collecting=p;await wait(1100);collecting=null}
+  dot.hidden=true;
+  if(samples.length<50){showCalMsg('Non vedo bene il viso','Metti più luce sul viso e tieni il telefono un po\u2019 più lontano, poi riprova.',true);S.state='calibwait';return}
+  const X=samples.map(s=>s.v);
+  S.W={y:fit(X,samples.map(s=>s.y),2),x:fit(X,samples.map(s=>s.x),2)};
+  S.yawC=samples.reduce((a,s)=>a+s.yaw,0)/samples.length;S.pitchC=samples.reduce((a,s)=>a+s.pitch,0)/samples.length;
+  S.yOff=0;hist=[];$('calib').hidden=true;$('tools').hidden=false;
+  S.state='reading';onSince=offSince=0;paint();
+}
+
+/* ---------- pausa / ripresa ---------- */
+function chip(cls,t){$('chip').className=cls;$('chipT').textContent=t;$('cam').className=cls}
+function pause(){if(S.state!=='reading')return;S.state='paused';chip('off','In pausa · segno messo');paint()}
+function resume(){
+  S.state='reading';chip('on','Ti seguo');
+  const c=S.lines[S.cur],tag=$('tag');
+  if(c){const vt=c.top-scrollY;if(vt<70||vt>innerHeight-80)scrollTo({top:c.top-innerHeight*.35,behavior:'smooth'});
+    tag.textContent='Riprendi da qui';tag.hidden=false;tag.classList.add('flash');
+    setTimeout(()=>{tag.classList.remove('flash');tag.textContent='Eri qui';paint()},2200)}
+  cand=-1;paint();
+}
+
+/* ---------- ciclo principale ---------- */
+function loop(){
+  requestAnimationFrame(loop);
+  const cam=$('cam');if(!fl||cam.readyState<2||cam.currentTime===lastVT)return;lastVT=cam.currentTime;
+  const now=performance.now();let res;try{res=fl.detectForVideo(cam,now)}catch(e){return}
+  const f=feat(res);
+  if(S.state==='calib'){if(collecting&&f&&!f.blink)samples.push({v:f.v,x:collecting[0]*innerWidth,y:collecting[1]*innerHeight,yaw:f.yaw,pitch:f.pitch});return}
+  if(S.state!=='reading'&&S.state!=='paused')return;
+  let st='off';
+  if(f&&f.blink){blinkSince||=now;st=now-blinkSince>2000?'off':'blink'}
+  else if(f){blinkSince=0;
+    hist.push([pred(S.W.x,f.v),pred(S.W.y,f.v)+S.yOff]);if(hist.length>9)hist.shift();
+    const med=k=>hist.map(h=>h[k]).sort((a,b)=>a-b)[hist.length>>1];
+    gx+=(med(0)-gx)*.35;gy+=(med(1)-gy)*.35;
+    const H=innerHeight,W=innerWidth;
+    st=(gy>-.18*H&&gy<1.18*H&&gx>-.35*W&&gx<1.35*W&&Math.abs(f.yaw-S.yawC)<.45&&Math.abs(f.pitch-S.pitchC)<.45)?'on':'off';
+  }else blinkSince=0;
+  if(st==='on'){offSince=0;onSince||=now}else if(st==='off'){onSince=0;offSince||=now}
+  const g=$('gaze');g.hidden=!S.showGaze||st!=='on';g.style.left=gx+'px';g.style.top=gy+'px';
+  if(S.state==='reading'){
+    if(offSince&&now-offSince>700){pause();return}
+    if(st==='on'){chip('on','Ti seguo');track(now)}
+  }else if(onSince&&now-onSince>450)resume();
+}
+function track(now){
+  const li=nearestLine(gy+scrollY);
+  if(li!==cand){cand=li;candT=now;return}
+  const j=li-S.cur,need=(j>=-1&&j<=2)?320:1100;
+  if(li!==S.cur&&now-candT>need)setCur(li);
+}
+
+/* ---------- comandi ---------- */
+$('file').addEventListener('change',async e=>{const fl2=e.target.files[0];if(fl2)$('txt').value=await fl2.text()});
+$('reset').addEventListener('click',()=>{S.maxWord=-1;try{const d=load();d.word=0;d.maxWord=-1;localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}$('reset').textContent='Segno azzerato'});
+$('start').addEventListener('click',async()=>{
+  $('err').textContent='';
+  const text=$('txt').value.trim();if(!text){$('err').textContent='Incolla prima un testo.';return}
+  const d=load(),same=d.text&&d.text===text;
+  S.text=text;$('setup').hidden=true;$('reader').hidden=false;build(text);layout();
+  S.maxWord=same?(d.maxWord??-1):-1;S.cur=same?lineOfWord(d.word||0):0;paint();save();
+  if(same&&S.cur>0)scrollTo({top:S.lines[S.cur].top-innerHeight*.35});
+  wake();
+  try{await startCam();askCalib()}catch(e){
+    $('calib').hidden=true;$('setup').hidden=false;$('reader').hidden=true;S.state='setup';
+    $('err').textContent=e.name==='NotAllowedError'?'Serve il permesso per la fotocamera: consentilo dalle impostazioni del browser e riprova.':(e.message||'Non riesco ad avviare la fotocamera.');
+  }
+});
+$('calGo').addEventListener('click',calibrate);
+$('recal').addEventListener('click',()=>{if(fl&&S.state!=='setup')askCalib()});
+$('edit').addEventListener('click',()=>{S.state='setup';chip('','Pronto');$('reader').hidden=true;$('tools').hidden=true;$('gaze').hidden=true;$('setup').hidden=false;$('txt').value=S.text||$('txt').value;$('reset').textContent='Azzera segno'});
+$('fMinus').addEventListener('click',()=>{S.font=Math.max(15,S.font-2);relayout();save()});
+$('fPlus').addEventListener('click',()=>{S.font=Math.min(34,S.font+2);relayout();save()});
+$('showGaze').addEventListener('click',()=>{S.showGaze=!S.showGaze;$('showGaze').textContent=S.showGaze?'Nascondi sguardo':'Mostra sguardo'});
+$('text').addEventListener('click',e=>{
+  const w=e.target.closest('span');if(!w||S.state==='setup')return;
+  const li=lineOfWord(S.words.indexOf(w));
+  if(hist.length){const l=S.lines[li];S.yOff+=(((l.top+l.bot)/2-scrollY)-gy)*.7}
+  setCur(li,true);if(S.state==='paused')resume();
+});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.words.length)relayout()},200)});
+}
+</script>
+</body>
+</html>
