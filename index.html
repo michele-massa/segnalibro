@@ -78,7 +78,7 @@ label.file input{display:none}
 #calMsg{max-width:420px;padding:24px;text-align:center}
 #calMsg h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 12px}
 #calMsg p{color:var(--mute);margin:0 0 20px}
-#dot{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 25%,transparent);transition:left .45s,top .45s,transform .3s}
+#dot{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 25%,transparent);transition:transform .3s}
 #dot.grab{transform:scale(.45)}
 #gaze{position:fixed;z-index:15;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid var(--acc);pointer-events:none}
 #cam{position:fixed;right:10px;bottom:10px;z-index:16;width:76px;height:100px;object-fit:cover;border-radius:14px;border:3px solid var(--mute);transform:scaleX(-1);background:#000}
@@ -90,7 +90,11 @@ label.file input{display:none}
   <div id="calMsg">
     <h2 id="calH">Calibrazione</h2>
     <p id="calP">Tieni il telefono come quando leggi. Segui il punto blu solo con gli occhi, tenendo la testa ferma. Dura circa 15 secondi.</p>
-    <button class="main" id="calGo">Via</button>
+    <div class="row" style="justify-content:center">
+      <button class="main" id="calRead" hidden>Inizia a leggere</button>
+      <button class="main" id="calFit" hidden>Ingrandisci il testo</button>
+      <button id="calGo">Via</button>
+    </div>
   </div>
   <div id="dot" hidden></div>
 </div>
@@ -118,7 +122,7 @@ La precisione dipende dalla fotocamera e dalla luce. Funziona meglio con il tele
 Questa è l'ultima parte del testo di prova. Puoi tornare alla schermata iniziale con il pulsante Testo e incollare quello che vuoi leggere davvero, oppure caricare un file di testo dal telefono.`;
 
 const S={state:'setup',words:[],lines:[],cur:0,maxWord:-1,font:21,text:'',W:null,mu:null,sd:null,yOff:0,yawC:0,pitchC:0,showGaze:false};
-let fl=null,stream=null,lock=null,collecting=null,samples=[],hist=[],gx=0,gy=0,cand=-1,candT=0,onSince=0,offSince=0,blinkSince=0,lastVT=-1;
+let fl=null,stream=null,lock=null,collecting=null,samples=[],vals=[],recent=[],hist=[],gx=0,gy=0,cand=-1,candT=0,onSince=0,offSince=0,blinkSince=0,lastVT=-1;
 
 /* ---------- salvataggio ---------- */
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
@@ -184,9 +188,12 @@ function feat(res){
   const ir=(c,a,e,t,d)=>{const w=(L[e].x-L[a].x)||1e-6,h=(L[d].y-L[t].y)||1e-6;return[(L[c].x-L[a].x)/w,(L[c].y-L[t].y)/h]};
   const [lx,ly]=ir(468,33,133,159,145),[rx,ry]=ir(473,362,263,386,374);
   const g=k=>b[k]||0;
-  const blink=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2>0.7;
-  const v=[g('eyeLookDownLeft')+g('eyeLookDownRight'),g('eyeLookUpLeft')+g('eyeLookUpRight'),g('eyeLookInLeft')-g('eyeLookOutLeft'),g('eyeLookOutRight')-g('eyeLookInRight'),pitch,yaw,(ly+ry)/2,(lx+rx)/2,L[1].x,L[1].y,g('eyeBlinkLeft')+g('eyeBlinkRight')];
-  return{v,blink,yaw,pitch};
+  const dn=g('eyeLookDownLeft')+g('eyeLookDownRight'),up=g('eyeLookUpLeft')+g('eyeLookUpRight'),d=dn-up;
+  const sc=Math.hypot(L[263].x-L[33].x,L[263].y-L[33].y),bl=g('eyeBlinkLeft')+g('eyeBlinkRight');
+  return{
+    vy:[d,d*d,dn,up,pitch,(ly+ry)/2,L[1].y,sc,bl,g('eyeSquintLeft')+g('eyeSquintRight')],
+    vx:[g('eyeLookInLeft')-g('eyeLookOutLeft'),g('eyeLookOutRight')-g('eyeLookInRight'),yaw,(lx+rx)/2,L[1].x,sc],
+    blink:bl/2>0.7,yaw,pitch};
 }
 
 /* ---------- avvio fotocamera e modello ---------- */
@@ -206,22 +213,41 @@ async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake()}else if(S.state==='reading')pause()});
 
 /* ---------- calibrazione ---------- */
-const PTS=[[.5,.07],[.5,.28],[.5,.5],[.5,.72],[.5,.93],[.14,.18],[.86,.18],[.14,.82],[.86,.82],[.5,.4],[.5,.6]];
+const ROWS=[.06,.18,.3,.42,.54,.66,.78,.9];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function showCalMsg(h,p,btn){$('calib').hidden=false;$('calMsg').hidden=false;$('dot').hidden=true;$('calH').textContent=h;$('calP').textContent=p;$('calGo').hidden=!btn}
-function askCalib(){S.state='calibwait';chip('','Calibrazione');showCalMsg('Calibrazione','Tieni il telefono come quando leggi. Segui il punto blu solo con gli occhi, tenendo la testa ferma. Dura circa 15 secondi.',true)}
-async function calibrate(){
-  S.state='calib';$('calMsg').hidden=true;const dot=$('dot');dot.hidden=false;samples=[];
-  for(const p of PTS){dot.classList.remove('grab');dot.style.left=p[0]*innerWidth+'px';dot.style.top=p[1]*innerHeight+'px';
-    await wait(750);dot.classList.add('grab');collecting=p;await wait(1100);collecting=null}
-  dot.hidden=true;
-  if(samples.length<50){showCalMsg('Non vedo bene il viso','Metti più luce sul viso e tieni il telefono un po\u2019 più lontano, poi riprova.',true);S.state='calibwait';return}
-  const X=samples.map(s=>s.v);
-  S.W={y:fit(X,samples.map(s=>s.y),2),x:fit(X,samples.map(s=>s.x),2)};
-  S.yawC=samples.reduce((a,s)=>a+s.yaw,0)/samples.length;S.pitchC=samples.reduce((a,s)=>a+s.pitch,0)/samples.length;
-  S.yOff=0;hist=[];$('calib').hidden=true;$('tools').hidden=false;
-  S.state='reading';onSince=offSince=0;paint();
+const anim=(dur,fn)=>new Promise(r=>{const t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/dur);fn(k);k<1?requestAnimationFrame(st):r()};requestAnimationFrame(st)});
+function setDot(x,y){const d=$('dot');d.style.left=x*innerWidth+'px';d.style.top=y*innerHeight+'px'}
+function showCalMsg(h,p,btn,read,big){$('calib').hidden=false;$('calMsg').hidden=false;$('dot').hidden=true;$('calH').textContent=h;$('calP').textContent=p;$('calGo').hidden=!btn;$('calRead').hidden=!read;$('calFit').hidden=!big}
+function askCalib(){S.state='calibwait';chip('','Calibrazione');$('calGo').textContent='Via';$('calGo').className='main';showCalMsg('Calibrazione','Tieni il telefono fermo come quando leggi, con il viso ben illuminato. Il punto blu scorre riga per riga come una lettura: seguilo solo con gli occhi. Dura circa 20 secondi.',true)}
+function refit(){
+  S.W={y:fit(samples.map(s=>s.vy),samples.map(s=>s.y),3),x:fit(samples.map(s=>s.vx),samples.map(s=>s.x),3)};hist=[];
 }
+async function calibrate(){
+  S.state='calib';$('calMsg').hidden=true;const dot=$('dot');dot.hidden=false;dot.classList.remove('grab');samples=[];
+  for(const y of ROWS){
+    setDot(.1,y);await wait(550);
+    const t0=performance.now(),dur=1500;
+    collecting=t=>{const k=(t-t0)/dur;return k<0||k>1?null:[.1+.8*k,y]};
+    await anim(dur,k=>setDot(.1+.8*k,y));
+    collecting=null;
+  }
+  if(samples.length<80){dot.hidden=true;S.state='calibwait';$('calGo').textContent='Riprova';$('calGo').className='main';showCalMsg('Non vedo bene il viso','Metti più luce sul viso e tieni il telefono un po\u2019 più lontano, poi riprova.',true);return}
+  refit();
+  S.yawC=samples.reduce((a,s)=>a+s.yaw,0)/samples.length;S.pitchC=samples.reduce((a,s)=>a+s.pitch,0)/samples.length;
+  S.state='valid';vals=[];dot.classList.add('grab');
+  for(const y of [.25,.5,.75]){setDot(.5,y);await wait(650);collecting=()=>[.5,y];await wait(900);collecting=null}
+  dot.hidden=true;
+  S.err=vals.length?vals.reduce((a,[p,t])=>a+Math.abs(p-t),0)/vals.length:200;
+  showPrecision();
+}
+function showPrecision(){
+  const nl=S.err/(S.font*1.75),r=Math.max(1,Math.round(nl*2)/2);
+  S.state='calibdone';$('calGo').textContent='Rifai calibrazione';$('calGo').className='';
+  showCalMsg('Precisione: circa ±'+String(r).replace('.',',')+(r===1?' riga':' righe'),
+    nl>1.3?'Sbaglia di qualche riga. Puoi ingrandire il testo, così ogni riga è più alta e il segno cade giusto più spesso. Mentre leggi, tocca la riga giusta quando sbaglia: a ogni tocco impara.'
+           :'Va bene. Mentre leggi, se sbaglia riga toccala: a ogni tocco impara.',true,true,nl>1.3&&S.font<34);
+}
+function finishCalib(){$('calib').hidden=true;$('tools').hidden=false;S.state='reading';onSince=offSince=0;cand=-1;paint()}
 
 /* ---------- pausa / ripresa ---------- */
 function chip(cls,t){$('chip').className=cls;$('chipT').textContent=t;$('cam').className=cls}
@@ -241,12 +267,14 @@ function loop(){
   const cam=$('cam');if(!fl||cam.readyState<2||cam.currentTime===lastVT)return;lastVT=cam.currentTime;
   const now=performance.now();let res;try{res=fl.detectForVideo(cam,now)}catch(e){return}
   const f=feat(res);
-  if(S.state==='calib'){if(collecting&&f&&!f.blink)samples.push({v:f.v,x:collecting[0]*innerWidth,y:collecting[1]*innerHeight,yaw:f.yaw,pitch:f.pitch});return}
+  if(S.state==='calib'){if(collecting&&f&&!f.blink){const p=collecting(now-130);if(p)samples.push({vy:f.vy,vx:f.vx,x:p[0]*innerWidth,y:p[1]*innerHeight,yaw:f.yaw,pitch:f.pitch})}return}
+  if(S.state==='valid'){if(collecting&&f&&!f.blink){const p=collecting();vals.push([pred(S.W.y,f.vy),p[1]*innerHeight])}return}
   if(S.state!=='reading'&&S.state!=='paused')return;
   let st='off';
   if(f&&f.blink){blinkSince||=now;st=now-blinkSince>2000?'off':'blink'}
   else if(f){blinkSince=0;
-    hist.push([pred(S.W.x,f.v),pred(S.W.y,f.v)+S.yOff]);if(hist.length>9)hist.shift();
+    recent.push({vy:f.vy,vx:f.vx});if(recent.length>12)recent.shift();
+    hist.push([pred(S.W.x,f.vx),pred(S.W.y,f.vy)]);if(hist.length>9)hist.shift();
     const med=k=>hist.map(h=>h[k]).sort((a,b)=>a-b)[hist.length>>1];
     gx+=(med(0)-gx)*.35;gy+=(med(1)-gy)*.35;
     const H=innerHeight,W=innerWidth;
@@ -262,7 +290,7 @@ function loop(){
 function track(now){
   const li=nearestLine(gy+scrollY);
   if(li!==cand){cand=li;candT=now;return}
-  const j=li-S.cur,need=(j>=-1&&j<=2)?320:1100;
+  const j=li-S.cur,need=(j===1)?300:(j===-1||j===2)?700:1500;
   if(li!==S.cur&&now-candT>need)setCur(li);
 }
 
@@ -283,6 +311,8 @@ $('start').addEventListener('click',async()=>{
   }
 });
 $('calGo').addEventListener('click',calibrate);
+$('calRead').addEventListener('click',finishCalib);
+$('calFit').addEventListener('click',()=>{S.font=Math.min(34,Math.max(S.font+2,Math.round(S.err*1.15/1.75)));relayout();save();showPrecision()});
 $('recal').addEventListener('click',()=>{if(fl&&S.state!=='setup')askCalib()});
 $('edit').addEventListener('click',()=>{S.state='setup';chip('','Pronto');$('reader').hidden=true;$('tools').hidden=true;$('gaze').hidden=true;$('setup').hidden=false;$('txt').value=S.text||$('txt').value;$('reset').textContent='Azzera segno'});
 $('fMinus').addEventListener('click',()=>{S.font=Math.max(15,S.font-2);relayout();save()});
@@ -291,7 +321,8 @@ $('showGaze').addEventListener('click',()=>{S.showGaze=!S.showGaze;$('showGaze')
 $('text').addEventListener('click',e=>{
   const w=e.target.closest('span');if(!w||S.state==='setup')return;
   const li=lineOfWord(S.words.indexOf(w));
-  if(hist.length){const l=S.lines[li];S.yOff+=(((l.top+l.bot)/2-scrollY)-gy)*.7}
+  if(recent.length&&S.W){const l=S.lines[li],ty=(l.top+l.bot)/2-scrollY,r=w.getBoundingClientRect(),tx=r.left+r.width/2;
+    recent.forEach(s=>{for(let k=0;k<3;k++)samples.push({vy:s.vy,vx:s.vx,x:tx,y:ty})});refit();gy=ty;gx=tx}
   setCur(li,true);if(S.state==='paused')resume();
 });
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.words.length)relayout()},200)});
