@@ -4,7 +4,8 @@ Lettore per telefono: la fotocamera frontale segue gli occhi, colora le righe le
 
 - `index.html`: pagina, calibrazione, fotocamera.
 - `sguardo.js`: motore senza dipendenze (caratteristiche del viso → calibrazione → riga letta → pausa e ripresa).
-- `test/`: prove del motore con un lettore simulato. Servono Node 22 o successivo e nessuna installazione:
+- `testo.js`: legge il testo mandato da Claude.
+- `test/`: prove del motore con un lettore simulato e della lettura del testo. Servono Node 22 o successivo e nessuna installazione:
 
 ```bash
 node --test
@@ -15,6 +16,10 @@ La fotocamera funziona solo in https oppure su `localhost`:
 ```bash
 npx http-server -c-1 .
 ```
+
+## Mandare un testo all'app
+
+L'app legge `testo.txt` dal ramo `dati` quando si apre o quando ci si torna sopra: se è cambiato lo carica, e il testo che c'era prima resta a un tocco con il suo segno. Un paragrafo per riga, separati da una riga vuota. Il file si può cambiare anche a mano da GitHub. Attenzione: il repo è pubblico, quindi lo è anche il testo, comprese le versioni precedenti.
 
 ## Come decide la riga
 

@@ -49,10 +49,13 @@ label.file{display:inline-flex;align-items:center;min-height:44px;padding:0 14px
 label.file input{display:none}
 #err{color:var(--mark);font-weight:600;margin-top:12px}
 #senza{scroll-margin-bottom:16px}
+#arrivo{margin:0 0 14px}#arrivo p{color:var(--ink);font-weight:600;margin:0 0 8px}#arrivo p:empty{display:none}
+#altro{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <section id="setup">
   <h1>Leggi, il segno lo mette lo sguardo</h1>
-  <p>Incolla il testo. La fotocamera frontale segue i tuoi occhi: le righe lette si colorano e, quando guardi altrove, compare il segno arancione dove eri arrivato.</p>
+  <p>Incolla il testo o fallo mandare da Claude. La fotocamera frontale segue i tuoi occhi: le righe lette si colorano e, quando guardi altrove, compare il segno arancione dove eri arrivato.</p>
+  <div id="arrivo"><p id="arrivoT" role="status"></p><button id="altro" hidden></button></div>
   <textarea id="txt" aria-label="Testo da leggere"></textarea>
   <div class="row">
     <button class="main" id="start">Inizia a leggere</button>
@@ -112,10 +115,11 @@ label.file input{display:none}
 
 <script type="module">
 import { caratteristiche, calibra, Segnalibro } from './sguardo.js';
+import { scarica, nuovo, segnaVisto, titolo, durata } from './testo.js';
 
 const VER = '0.10.14', BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const KEY = 'segnalibro-v1', KEY_POS = 'segnalibro-pos', KEY_CAL = 'segnalibro-cal';
+const KEY = 'segnalibro-v1', KEY_POS = 'segnalibro-pos', KEY_CAL = 'segnalibro-cal', KEY_ARR = 'segnalibro-arrivo';
 const $ = id => document.getElementById(id);
 const SAMPLE = `Questo è un testo di prova per vedere come funziona il segnalibro con lo sguardo. Leggilo con calma, riga dopo riga, come faresti con un articolo qualsiasi.
 
@@ -141,7 +145,7 @@ const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } c
 const salvaPos = () => scrivi(KEY_POS, { word: S.lines[S.cur]?.s ?? 0, font: S.font });
 const saved = leggi(KEY), pos = leggi(KEY_POS);
 $('txt').value = saved.text || SAMPLE;
-S.font = pos.font || saved.font || S.font;
+S.font = pos.font || saved.font || S.font; S.text = saved.text || '';
 
 /* ---------- testo e righe ---------- */
 function build(text) {
@@ -238,7 +242,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     if (S.stato === 'lettura') segna(performance.now());
     if (S.stato === 'calibra') interrompi();
-  } else if (!['setup', 'manuale', 'avvio'].includes(S.stato)) {
+  } else if (S.stato === 'setup') controllaArrivo();
+  else if (!['manuale', 'avvio'].includes(S.stato)) {
     tieniAcceso(); lastFrame = performance.now();
     if (viva()) $('cam').play().catch(() => {}); else riaccendi();
   }
@@ -379,7 +384,36 @@ function chiudi(errore) {
   $('reset').textContent = 'Azzera segno'; if (S.text) $('txt').value = S.text;
   $('err').textContent = errore || ''; $('senza').hidden = !errore; scrollTo(0, 0);
   if (errore) $('senza').scrollIntoView({ block: 'end' });
+  mostraAltro(''); controllaArrivo();
 }
+
+/* ---------- testo mandato da Claude ---------- */
+let arr = { visti: [], altro: null, ...leggi(KEY_ARR) }, controllo = 0;      // altro: l'altro testo a portata di mano, con il suo segno
+function mostraAltro(msg) {
+  if (msg != null) $('arrivoT').textContent = msg;
+  $('altro').hidden = !arr.altro; if (arr.altro) $('altro').textContent = `Passa a «${titolo(arr.altro.text)}»`;
+}
+/** Mette in uso arr.altro e tiene da parte il testo attuale: non si perde mai niente. */
+function scambia() {
+  const v = $('txt').value.trim(), entra = arr.altro; if (!entra) return;
+  arr.altro = v && v !== SAMPLE.trim() && v !== entra.text ? { text: v, word: leggi(KEY).text === v ? leggi(KEY_POS).word || 0 : 0 } : null;
+  S.text = $('txt').value = entra.text; $('txt').scrollTop = 0; $('err').textContent = ''; $('reset').textContent = 'Azzera segno';
+  scrivi(KEY_ARR, arr); scrivi(KEY, { text: entra.text }); scrivi(KEY_POS, { word: entra.word, font: S.font });
+}
+async function controllaArrivo() {
+  const ora = Date.now(); if (ora - controllo < 10000) return; controllo = ora;
+  const a = await scarica(); if (!a || S.stato !== 'setup' || !nuovo(arr.visti, a)) return;
+  arr.visti = segnaVisto(arr.visti, a.text);
+  const v = $('txt').value.trim();
+  if (v === a.text) { scrivi(KEY_ARR, arr); return; }
+  arr.altro = { text: a.text, word: 0 };
+  // Se si sta scrivendo o incollando altro, il testo nuovo aspetta sul pulsante.
+  const libero = document.activeElement !== $('txt') && (!v || v === (S.text || SAMPLE).trim());
+  if (libero) scambia(); else scrivi(KEY_ARR, arr);
+  mostraAltro(libero ? `Testo nuovo da Claude: ${durata(a.text)}.` : 'È arrivato un testo nuovo da Claude.');
+}
+$('altro').addEventListener('click', () => { scambia(); mostraAltro(''); });
+mostraAltro(''); controllaArrivo();
 $('start').addEventListener('click', async () => {
   if (!apri()) return;
   S.stato = 'avvio'; const io = ++giro;
