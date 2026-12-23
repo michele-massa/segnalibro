@@ -1,19 +1,19 @@
-Rationale - Quanto sei sicuro? (persone che arrampicano in Italia)
+Rationale - Prompt aperto, supporto emotivo (via di arrampicata)
 
-Naturalness → I prefer MB. MB has a human-like voice with good tonality during the whole conversation (example at 0:10). MA is a bit worst in timbre and tonality and has a strong foreign accent during the whole conversation (example at 0:43).
+Naturalness → I prefer MB. MB has a more human-like and warm voice, and it sounds really interested in my problem. MB has a slight foreign accent, mostly in the first part (example at 0:13). MA is a bit more robotic and flat (example at 1:20).
 
-Utility → Both good. MA and MB gave similarr estimate (about half a million) and both refused to invent an exact number, also when I insisted at 1:37 for MA and at 1:32 for MB. MA made a small mistake on the FASI member, but the main answer is still useful.
+Utility → MB is better. MB gave me a practical plan for my two training days per week (turn 8). MA suggested again to split the last move (turn 6), but I had just said that I already tried it (turn 5).
 
-Dynamics → Tie. Both MA and MB had a good conversation flow and answered in 1-2 second (example MA at 0:11 and MB at 0:10).
+Dynamics → MB is better. MA made small sounds while I was still speaking at 0:09 and 0:42, and it was a bit annoying. MB never interrupted me. Both answered in about 1 second.
 
-Audio Quality → Both good. both MA and MB have good audio quality with no errors.
+Audio Quality → Both good. Both have clear audio with no errors.
 
-Overall → MB is better. Utility (main dimension) is equal, so I decided based on naturalness. MA has a strong foreign accent and felt less natural
+Overall → MB is better. Naturalness is the main dimension here and MB felt warmer and less robotic. MB has a slight foreign accent, but it was less annoying than the flat voice and the interruptions of MA.
 
-Errros →
+Task Success → Both pass. Both understood my frustration and supported me for more than 3 turns.
 
-MA Inaccurancy → MA at 0:20 and at 1:03 said almost 100.000 FASI members in April 2026, but its around 90.000 in 2026
+Errors
 
-MA wrong accent → MA has a strong foreign accent during the whole conversation (example at 0:43).
+MA Interrupted User → MA made sounds over my voice at 0:09 (turn 1) and at 0:42 (turn 3), and it was a bit annoying.
 
-MA wrong language → MA said "interesting" in english at 0:11
+MB Wrong Accent → MB has a slight foreign accent, mostly in the first part (example at 0:13).
