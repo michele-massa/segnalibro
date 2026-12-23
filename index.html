@@ -8,11 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#16181d,#ececef);--mute:light-dark(#5b6070,#a3a7b3);--line:light-dark(#e4e6ec,#2a2d35);--read:light-dark(#fff3b0,#3b3617);--cur:light-dark(#ffd43b,#7d6611);--mark:#ff6a13;--acc:light-dark(#1d4ed8,#7aa2ff);--ok:#16a34a;--warn:#f59e0b}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#16181d;--mute:#5b6070;--line:#e4e6ec;--read:#fff3b0;--cur:#ffd43b;--mark:#d9480f;--acc:#1d4ed8;--onacc:#ffffff;--alone:rgba(29,78,216,.25);--velo:rgba(255,255,255,.88);--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#111317;--ink:#ececef;--mute:#a3a7b3;--line:#2a2d35;--read:#3b3617;--cur:#7d6611;--mark:#ff7a2f;--acc:#7aa2ff;--onacc:#0b1220;--alone:rgba(122,162,255,.25);--velo:rgba(17,19,23,.88)}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;min-height:54px;padding:0 22px}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-size:18px;min-height:54px;padding:0 22px}
 button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -22,10 +24,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
 
 <style>
 header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
-#chip{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-right:auto}
+#chip{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;line-height:1.2;margin-right:auto}
 #chip i{width:12px;height:12px;border-radius:50%;background:var(--mute);flex:none}
 #chip.on i{background:var(--ok)}#chip.off i{background:var(--mark)}
-header button{padding:0 11px;font-size:15px}
+header button{padding:0 11px;font-size:15px;flex:none}
+@media (max-width:380px){header{gap:5px;padding:8px}header button{padding:0 8px;font-size:14px}#chip{font-size:14px}}
 </style>
 <header>
   <div id="chip"><i></i><span id="chipT">Pronto</span></div>
@@ -45,6 +48,7 @@ textarea{width:100%;height:42vh;font:18px/1.5 Literata,Georgia,serif;padding:14p
 label.file{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);font-weight:600;cursor:pointer}
 label.file input{display:none}
 #err{color:var(--mark);font-weight:600;margin-top:12px}
+#senza{scroll-margin-bottom:16px}
 </style>
 <section id="setup">
   <h1>Leggi, il segno lo mette lo sguardo</h1>
@@ -56,17 +60,18 @@ label.file input{display:none}
     <button id="reset">Azzera segno</button>
   </div>
   <div id="err" role="alert"></div>
+  <div class="row"><button id="senza" hidden>Leggi senza fotocamera</button></div>
   <p class="small" style="margin-top:14px">Le immagini della fotocamera restano sul telefono: non vengono inviate da nessuna parte.</p>
 </section>
 
 <style>
-#reader{position:relative;max-width:720px;margin:0 auto;padding:18px 18px 55vh;font-family:Literata,Georgia,serif;font-size:21px;line-height:1.75}
+#reader{position:relative;max-width:720px;margin:0 auto;padding:18px 18px 55vh;font-family:Literata,Georgia,serif;font-size:21px;line-height:1.75;overflow-wrap:anywhere}
 #reader p{margin:0 0 1em}
 #reader span{border-radius:3px;transition:background .25s}
 #reader span.r{background:var(--read)}
 #reader span.c{background:var(--cur)}
 #reader span.b{background:var(--cur);box-shadow:0 2px 0 var(--mark)}
-#tag{position:absolute;left:-2px;transform:translateY(-100%);background:var(--mark);color:#fff;font:700 14px Inter,sans-serif;padding:3px 10px;border-radius:8px 8px 8px 0;pointer-events:none}
+#tag{position:absolute;left:-2px;transform:translateY(-100%);background:var(--mark);color:#fff;font:700 14px Inter,sans-serif;padding:3px 10px;border-radius:8px 8px 8px 0;pointer-events:none;white-space:nowrap}
 #tag.flash{animation:fl 1s ease 2}
 @keyframes fl{50%{transform:translateY(-100%) scale(1.15)}}
 #sample{font:14px Inter,sans-serif;color:var(--mute);margin-bottom:10px}
@@ -78,22 +83,25 @@ label.file input{display:none}
 #calMsg{max-width:420px;padding:24px;text-align:center}
 #calMsg h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 12px}
 #calMsg p{color:var(--mute);margin:0 0 20px}
-#dot{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 25%,transparent);transition:transform .3s}
-#dot.grab{transform:scale(.45)}
+#dot{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 8px var(--alone)}
+#calViso{min-height:3em;font-weight:600}#calViso.ok{color:var(--ok)!important}#calViso.no{color:var(--mark)!important}
 #gaze{position:fixed;z-index:15;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid var(--acc);pointer-events:none}
-#cam{position:fixed;right:10px;bottom:10px;z-index:16;width:76px;height:100px;object-fit:cover;border-radius:14px;border:3px solid var(--mute);transform:scaleX(-1);background:#000}
-#cam.on{border-color:var(--ok)}#cam.off{border-color:var(--mark)}
+#cam{position:fixed;right:10px;bottom:10px;z-index:16;width:54px;height:72px;object-fit:cover;border-radius:14px;border:3px solid var(--mute);transform:scaleX(-1);background:#000}
+#cam.on{border-color:var(--ok)}#cam.off{border-color:var(--mark)}#cam.prova{z-index:21;width:108px;height:144px}
 #tools{position:fixed;left:10px;bottom:10px;z-index:16}
-#tools button{font-size:14px;min-height:40px;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+#tools button{font-size:14px;min-height:40px;background:var(--velo)}
 </style>
 <div id="calib" hidden>
   <div id="calMsg">
     <h2 id="calH">Calibrazione</h2>
-    <p id="calP">Tieni il telefono come quando leggi. Segui il punto blu solo con gli occhi, tenendo la testa ferma. Dura circa 15 secondi.</p>
+    <p id="calP"></p>
+    <p id="calViso" role="status" hidden></p>
     <div class="row" style="justify-content:center">
       <button class="main" id="calRead" hidden>Inizia a leggere</button>
       <button class="main" id="calFit" hidden>Ingrandisci il testo</button>
       <button id="calGo">Via</button>
+      <button id="calUsa" hidden>Usa l’ultima calibrazione</button>
+      <button id="calEsci">Annulla</button>
     </div>
   </div>
   <div id="dot" hidden></div>
@@ -103,13 +111,13 @@ label.file input{display:none}
 <div id="tools" hidden><button id="showGaze">Mostra sguardo</button></div>
 
 <script type="module">
-{
-const VER='0.10.14',BASE=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
-const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const KEY='segnalibro-v1';
-const $=id=>document.getElementById(id);
-const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SAMPLE=`Questo è un testo di prova per vedere come funziona il segnalibro con lo sguardo. Leggilo con calma, riga dopo riga, come faresti con un articolo qualsiasi.
+import { caratteristiche, calibra, Segnalibro } from './sguardo.js';
+
+const VER = '0.10.14', BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const KEY = 'segnalibro-v1', KEY_POS = 'segnalibro-pos', KEY_CAL = 'segnalibro-cal';
+const $ = id => document.getElementById(id);
+const SAMPLE = `Questo è un testo di prova per vedere come funziona il segnalibro con lo sguardo. Leggilo con calma, riga dopo riga, come faresti con un articolo qualsiasi.
 
 Mentre leggi, la riga che stai guardando diventa gialla e quelle che hai già letto restano colorate più chiare. Non serve toccare niente: basta leggere.
 
@@ -121,212 +129,311 @@ La precisione dipende dalla fotocamera e dalla luce. Funziona meglio con il tele
 
 Questa è l'ultima parte del testo di prova. Puoi tornare alla schermata iniziale con il pulsante Testo e incollare quello che vuoi leggere davvero, oppure caricare un file di testo dal telefono.`;
 
-const S={state:'setup',words:[],lines:[],cur:0,maxWord:-1,font:21,text:'',W:null,mu:null,sd:null,yOff:0,yawC:0,pitchC:0,showGaze:false};
-let fl=null,stream=null,lock=null,collecting=null,samples=[],vals=[],recent=[],hist=[],gx=0,gy=0,cand=-1,candT=0,onSince=0,offSince=0,blinkSince=0,lastVT=-1;
+/* stato: setup → avvio → attesa → calibra → fatta → lettura; «manuale» = senza fotocamera */
+const S = { stato: 'setup', words: [], lines: [], cur: 0, segnata: false, font: 21, text: '', larg: 0, sguardo: false };
+let sb = null, modello = null;              // Segnalibro in uso e calibrazione
+let campioni = null, giro = 0;              // raccolta della calibrazione
+let scrollT = -1e9, puntoG = null;
 
-/* ---------- salvataggio ---------- */
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
-function save(){try{const w=S.lines[S.cur]?.s??0;localStorage.setItem(KEY,JSON.stringify({text:S.text,word:w,maxWord:S.maxWord,font:S.font}))}catch(e){}}
-const saved=load();
-$('txt').value=saved.text||SAMPLE;
-if(saved.font)S.font=saved.font;
+/* ---------- memoria ---------- */
+const leggi = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* memoria piena o vietata: si va avanti senza */ } };
+const salvaPos = () => scrivi(KEY_POS, { word: S.lines[S.cur]?.s ?? 0, font: S.font });
+const saved = leggi(KEY), pos = leggi(KEY_POS);
+$('txt').value = saved.text || SAMPLE;
+S.font = pos.font || saved.font || S.font;
 
 /* ---------- testo e righe ---------- */
-function build(text){
-  const paras=text.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  $('text').innerHTML=paras.map(p=>'<p>'+p.split(/\s+/).map(w=>'<span>'+esc(w)+' </span>').join('')+'</p>').join('');
-  S.words=[...$('text').querySelectorAll('span')];
-  $('sample').hidden=text.trim()!==SAMPLE.trim();
+function build(text) {
+  const box = $('text'); box.textContent = '';
+  for (const p of text.replace(/\r/g, '').split(/\n+/).map(s => s.trim()).filter(Boolean)) {
+    const el = document.createElement('p');
+    for (const w of p.split(/\s+/)) { const s = document.createElement('span'); s.textContent = w + ' '; el.append(s); }
+    box.append(el);
+  }
+  S.words = [...box.querySelectorAll('span')];
+  $('sample').hidden = text.trim() !== SAMPLE.trim();
 }
-function layout(){
-  $('reader').style.fontSize=S.font+'px';
-  S.lines=[];let last=-1e9,cur=null;
-  S.words.forEach((w,i)=>{const r=w.getBoundingClientRect(),t=r.top+scrollY;
-    if(Math.abs(t-last)>4){cur={s:i,e:i,top:t,bot:t+r.height};S.lines.push(cur);last=t}
-    else{cur.e=i;cur.bot=Math.max(cur.bot,t+r.height)}});
+function layout() {
+  $('reader').style.fontSize = S.font + 'px';
+  S.words.forEach(w => { if (w.className) w.className = ''; });
+  S.lines = []; S.larg = innerWidth;
+  let last = -1e9, cur = null;
+  const sy = scrollY;
+  S.words.forEach((w, i) => {
+    const q = w.getClientRects(), r = q[0];
+    if (!r) return;
+    const t = r.top + sy, spazio = S.font * .25;
+    if (Math.abs(t - last) > 4) { cur = { s: i, e: i, top: t, bot: r.bottom + sy, x0: r.left, x1: r.right - spazio, cl: '' }; S.lines.push(cur); last = t; }
+    else { cur.e = i; cur.bot = Math.max(cur.bot, r.bottom + sy); cur.x1 = r.right - spazio; }
+  });
 }
-function lineOfWord(i){for(let k=0;k<S.lines.length;k++)if(i<=S.lines[k].e)return k;return Math.max(0,S.lines.length-1)}
-function nearestLine(docY){let best=0,bd=1e9;S.lines.forEach((l,i)=>{const d=Math.abs((l.top+l.bot)/2-docY);if(d<bd){bd=d;best=i}});return best}
-function paint(){
-  const c=S.lines[S.cur],paused=S.state==='paused';
-  S.words.forEach((w,i)=>{let k='';if(i<=S.maxWord)k='r';if(c&&i>=c.s&&i<=c.e)k=paused?'b':'c';if(w.className!==k)w.className=k});
-  const tag=$('tag');
-  if(paused&&c){tag.hidden=false;tag.style.top=(c.top-$('reader').getBoundingClientRect().top-scrollY)+'px'}
-  else if(!tag.classList.contains('flash'))tag.hidden=true;
+function lineOfWord(i) { let a = 0, b = S.lines.length - 1; while (a < b) { const m = (a + b) >> 1; if (i <= S.lines[m].e) b = m; else a = m + 1; } return Math.max(0, a); }
+function relayout() {
+  if ($('reader').hidden || !S.words.length) return;
+  const w = S.lines[S.cur]?.s ?? 0;
+  layout(); S.cur = lineOfWord(w);
+  if (sb) { sb.lettore.impagina(S.lines); sb.lettore.vai(S.cur); sb.storia = []; }
+  paint();
 }
-function setCur(li,force){
-  if(li<0||li>=S.lines.length)return;
-  S.cur=li;
-  S.maxWord=force?S.lines[li].e:Math.max(S.maxWord,S.lines[li].e);
-  paint();save();
+/** Righe prima di quella attuale = lette. Si toccano solo le righe che cambiano colore. */
+function paint() {
+  const fermo = S.segnata;
+  S.lines.forEach((l, k) => {
+    const cl = k < S.cur ? 'r' : k > S.cur ? '' : fermo ? 'b' : S.stato === 'lettura' ? 'c' : 'b';
+    if (l.cl === cl) return;
+    l.cl = cl; for (let i = l.s; i <= l.e; i++) S.words[i].className = cl;
+  });
+  const c = S.lines[S.cur], tag = $('tag');
+  if (c) tag.style.top = c.top - $('reader').getBoundingClientRect().top - scrollY + 'px';
+  if (!tag.classList.contains('flash')) { tag.textContent = 'Eri qui'; tag.hidden = !(fermo && c); }
 }
-function relayout(){const w=S.lines[S.cur]?.s??0;layout();S.cur=lineOfWord(w);paint()}
-
-/* ---------- regressione (ridge) ---------- */
-function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
-  for(let r=i+1;r<n;r++){const f=A[r][i]/(A[i][i]||1e-9);for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
-  const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/(A[i][i]||1e-9)}return x}
-function fit(X,Y,lam){
-  const k=X[0].length,n=X.length;
-  const mu=Array(k).fill(0),sd=Array(k).fill(0);
-  X.forEach(v=>v.forEach((x,j)=>mu[j]+=x/n));X.forEach(v=>v.forEach((x,j)=>sd[j]+=(x-mu[j])**2/n));
-  for(let j=0;j<k;j++)sd[j]=Math.sqrt(sd[j])||1;
-  const Z=X.map(v=>[1,...v.map((x,j)=>(x-mu[j])/sd[j])]);
-  const A=Array.from({length:k+1},()=>Array(k+1).fill(0)),b=Array(k+1).fill(0);
-  Z.forEach((z,r)=>{for(let i=0;i<=k;i++){b[i]+=z[i]*Y[r];for(let j=0;j<=k;j++)A[i][j]+=z[i]*z[j]}});
-  for(let i=1;i<=k;i++)A[i][i]+=lam;
-  return{w:solve(A,b),mu,sd};
-}
-function pred(m,v){let s=m.w[0];v.forEach((x,j)=>s+=m.w[j+1]*(x-m.mu[j])/m.sd[j]);return s}
-
-/* ---------- caratteristiche del viso ---------- */
-function feat(res){
-  const L=res.faceLandmarks?.[0];if(!L)return null;
-  const b={};(res.faceBlendshapes?.[0]?.categories||[]).forEach(c=>b[c.categoryName]=c.score);
-  const m=res.facialTransformationMatrixes?.[0]?.data||[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
-  const yaw=Math.atan2(m[8],m[10]),pitch=Math.asin(Math.max(-1,Math.min(1,-m[9])));
-  const ir=(c,a,e,t,d)=>{const w=(L[e].x-L[a].x)||1e-6,h=(L[d].y-L[t].y)||1e-6;return[(L[c].x-L[a].x)/w,(L[c].y-L[t].y)/h]};
-  const [lx,ly]=ir(468,33,133,159,145),[rx,ry]=ir(473,362,263,386,374);
-  const g=k=>b[k]||0;
-  const dn=g('eyeLookDownLeft')+g('eyeLookDownRight'),up=g('eyeLookUpLeft')+g('eyeLookUpRight'),d=dn-up;
-  const sc=Math.hypot(L[263].x-L[33].x,L[263].y-L[33].y),bl=g('eyeBlinkLeft')+g('eyeBlinkRight');
-  return{
-    vy:[d,d*d,dn,up,pitch,(ly+ry)/2,L[1].y,sc,bl,g('eyeSquintLeft')+g('eyeSquintRight')],
-    vx:[g('eyeLookInLeft')-g('eyeLookOutLeft'),g('eyeLookOutRight')-g('eyeLookInRight'),yaw,(lx+rx)/2,L[1].x,sc],
-    blink:bl/2>0.7,yaw,pitch};
+function vaiA(li) { if (li === S.cur || !S.lines[li]) return; S.cur = li; paint(); salvaPos(); }
+function mostraRiga(dolce) {
+  const c = S.lines[S.cur]; if (!c) return;
+  const v = c.top - scrollY;
+  if (v < 80 || v > innerHeight - 90) scrollTo({ top: Math.max(0, c.top - innerHeight * .35), behavior: dolce && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
 }
 
-/* ---------- avvio fotocamera e modello ---------- */
-async function startCam(){
-  if(fl&&stream)return;
-  if(!isSecureContext)throw new Error('Apri la pagina da un indirizzo https: la fotocamera funziona solo lì.');
-  showCalMsg('Un momento','Accendo la fotocamera e carico il riconoscimento del viso (pochi MB, solo la prima volta).',false);
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-  const cam=$('cam');cam.srcObject=stream;cam.hidden=false;await cam.play();
-  const {FaceLandmarker,FilesetResolver}=await import(BASE+'/vision_bundle.mjs');
-  const fs=await FilesetResolver.forVisionTasks(BASE+'/wasm');
-  const o=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
-  try{fl=await FaceLandmarker.createFromOptions(fs,o('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(fs,o('CPU'))}
-  requestAnimationFrame(loop);
+/* ---------- fotocamera e modello ---------- */
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let stream = null, volto = null, delegato = apple ? 'CPU' : 'GPU', caricamento = null, lastVT = -1, lastFrame = 0, guasti = 0, blocco = null, gira = false;
+async function creaVolto() {
+  const { FaceLandmarker, FilesetResolver } = await import(BASE + '/vision_bundle.mjs');
+  const fs = await FilesetResolver.forVisionTasks(BASE + '/wasm');
+  // Con un solo viso MediaPipe ammorbidisce i movimenti nel tempo e cancella proprio il ritorno a capo degli occhi: con due no.
+  const o = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numFaces: 2, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+  if (delegato === 'GPU') { try { return await FaceLandmarker.createFromOptions(fs, o('GPU')); } catch { delegato = 'CPU'; } }
+  return FaceLandmarker.createFromOptions(fs, o('CPU'));
 }
-async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake()}else if(S.state==='reading')pause()});
+function caricaVolto() { return caricamento ||= creaVolto().then(v => (volto = v)).catch(e => { caricamento = null; throw Object.assign(new Error('Non riesco a scaricare il riconoscimento del viso. Controlla la connessione e riprova.'), { causa: e }); }); }
+async function passaACPU() { if (delegato === 'CPU') return; delegato = 'CPU'; const v = volto; volto = null; caricamento = null; try { v?.close(); } catch { /* già chiuso */ } await caricaVolto(); }
+const viva = () => stream?.getVideoTracks().some(t => t.readyState === 'live');
+async function accendi() {
+  if (!isSecureContext) throw new Error('Apri la pagina da un indirizzo https: la fotocamera funziona solo lì.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Questo browser non dà accesso alla fotocamera. Se hai aperto il link dentro un’altra app, aprilo in Safari o Chrome.');
+  const attesa = caricaVolto(); attesa.catch(() => {});
+  if (!viva()) {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    stream = s; $('cam').srcObject = s;
+  }
+  $('cam').hidden = false; await $('cam').play();
+  await attesa;
+  lastFrame = performance.now();
+  if (!gira) { gira = true; requestAnimationFrame(loop); }
+}
+function spegni() {
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  $('cam').srcObject = null; $('cam').hidden = true; $('gaze').hidden = true;
+  blocco?.release?.().catch(() => {}); blocco = null;
+}
+async function tieniAcceso() { try { blocco = await navigator.wakeLock?.request('screen'); } catch { /* non indispensabile */ } }
+let ripristino = false;
+async function riaccendi() {      // telefonata, altra app, schermo spento: il video si interrompe
+  if (ripristino) return; ripristino = true;
+  try { stream?.getTracks().forEach(t => t.stop()); stream = null; await accendi(); } catch { chip('off', 'Fotocamera ferma'); }
+  lastFrame = performance.now(); ripristino = false;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    if (S.stato === 'lettura') segna(performance.now());
+    if (S.stato === 'calibra') interrompi();
+  } else if (!['setup', 'manuale', 'avvio'].includes(S.stato)) {
+    tieniAcceso(); lastFrame = performance.now();
+    if (viva()) $('cam').play().catch(() => {}); else riaccendi();
+  }
+});
 
 /* ---------- calibrazione ---------- */
-const ROWS=[.06,.18,.3,.42,.54,.66,.78,.9];
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const anim=(dur,fn)=>new Promise(r=>{const t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/dur);fn(k);k<1?requestAnimationFrame(st):r()};requestAnimationFrame(st)});
-function setDot(x,y){const d=$('dot');d.style.left=x*innerWidth+'px';d.style.top=y*innerHeight+'px'}
-function showCalMsg(h,p,btn,read,big){$('calib').hidden=false;$('calMsg').hidden=false;$('dot').hidden=true;$('calH').textContent=h;$('calP').textContent=p;$('calGo').hidden=!btn;$('calRead').hidden=!read;$('calFit').hidden=!big}
-function askCalib(){S.state='calibwait';chip('','Calibrazione');$('calGo').textContent='Via';$('calGo').className='main';showCalMsg('Calibrazione','Tieni il telefono fermo come quando leggi, con il viso ben illuminato. Il punto blu scorre riga per riga come una lettura: seguilo solo con gli occhi. Dura circa 20 secondi.',true)}
-function refit(){
-  S.W={y:fit(samples.map(s=>s.vy),samples.map(s=>s.y),3),x:fit(samples.map(s=>s.vx),samples.map(s=>s.x),3)};hist=[];
+const RIGHE = [.08, .2, .32, .44, .56, .68, .8, .92], SOSTA = 500, CORSA = 1500, BORDO = .08;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function finestraCal({ h, p, via, leggere, ingrandisci, usa, viso }) {
+  $('calib').hidden = false; $('calMsg').hidden = false; $('dot').hidden = true;
+  $('calH').textContent = h; $('calP').textContent = p;
+  $('calGo').hidden = !via; $('calGo').textContent = via || ''; $('calGo').className = leggere ? '' : 'main';
+  $('calRead').hidden = !leggere; $('calFit').hidden = !ingrandisci; $('calUsa').hidden = !usa;
+  $('calViso').hidden = !viso; $('calViso').textContent = ''; $('calViso').className = '';
+  // Il video non si nasconde mai: Safari smetterebbe di aggiornarlo. Sta sotto questa schermata, o sopra per l'anteprima.
+  $('cam').className = viso ? 'prova' : '';
 }
-async function calibrate(){
-  S.state='calib';$('calMsg').hidden=true;const dot=$('dot');dot.hidden=false;dot.classList.remove('grab');samples=[];
-  for(const y of ROWS){
-    setDot(.1,y);await wait(550);
-    const t0=performance.now(),dur=1500;
-    collecting=t=>{const k=(t-t0)/dur;return k<0||k>1?null:[.1+.8*k,y]};
-    await anim(dur,k=>setDot(.1+.8*k,y));
-    collecting=null;
+const vecchia = () => { const c = leggi(KEY_CAL); return c.M && c.M.W === innerWidth && Date.now() - c.quando < 14 * 864e5 ? c.M : null; };
+function chiediCalibrazione(h = 'Calibrazione', p = 'Tieni il telefono come quando leggi, con la luce sul viso e non alle spalle. Il punto blu scorre riga per riga: seguilo con gli occhi. Dura 16 secondi, tocca lo schermo per interrompere.') {
+  S.stato = 'attesa'; chip('', 'Calibrazione');
+  finestraCal({ h, p, via: h === 'Calibrazione' ? 'Via' : 'Riprova', usa: !!vecchia(), viso: true });
+}
+function interrompi() { giro++; campioni = null; chiediCalibrazione(); }
+async function calibrazione() {
+  const io = ++giro, W = innerWidth, H = innerHeight, tratti = [], dot = $('dot');
+  const metti = (x, y) => { dot.style.left = x * W + 'px'; dot.style.top = y * H + 'px'; };
+  S.stato = 'calibra'; $('calMsg').hidden = true; $('cam').className = ''; campioni = [];
+  metti(BORDO, RIGHE[0]); dot.hidden = false; await wait(700);
+  for (const y of RIGHE) {
+    metti(BORDO, y); await wait(SOSTA);
+    if (io !== giro) return;
+    const t0 = performance.now(); tratti.push([t0, y]);
+    await new Promise(fine => { const st = () => { const k = Math.min(1, (performance.now() - t0) / CORSA); metti(BORDO + (1 - 2 * BORDO) * k, y); k < 1 && io === giro ? requestAnimationFrame(st) : fine(); }; requestAnimationFrame(st); });
+    if (io !== giro) return;
   }
-  if(samples.length<80){dot.hidden=true;S.state='calibwait';$('calGo').textContent='Riprova';$('calGo').className='main';showCalMsg('Non vedo bene il viso','Metti più luce sul viso e tieni il telefono un po\u2019 più lontano, poi riprova.',true);return}
-  refit();
-  S.yawC=samples.reduce((a,s)=>a+s.yaw,0)/samples.length;S.pitchC=samples.reduce((a,s)=>a+s.pitch,0)/samples.length;
-  S.state='valid';vals=[];dot.classList.add('grab');
-  for(const y of [.25,.5,.75]){setDot(.5,y);await wait(650);collecting=()=>[.5,y];await wait(900);collecting=null}
-  dot.hidden=true;
-  S.err=vals.length?vals.reduce((a,[p,t])=>a+Math.abs(p-t),0)/vals.length:200;
-  showPrecision();
+  await wait(250); if (io !== giro) return;
+  const punto = t => { for (const [t0, y] of tratti) { const k = (t - t0) / CORSA; if (k >= 0 && k <= 1) return [(BORDO + (1 - 2 * BORDO) * k) * W, y * H]; } return null; };
+  const M = calibra(campioni, punto, { W, H }); campioni = null;
+  if (M.errore) {
+    if (M.errore === 'viso' && delegato === 'GPU') { S.stato = 'avvio'; finestraCal({ h: 'Un momento', p: 'Provo un altro modo di riconoscere il viso.' }); await passaACPU().catch(() => {}); if (io !== giro) return; }
+    return M.errore === 'viso'
+      ? chiediCalibrazione('Non vedo bene il viso', 'Metti la luce davanti a te, tieni il viso intero nel riquadro in basso e riprova.')
+      : chiediCalibrazione('Non riesco a seguire gli occhi', 'Il movimento degli occhi non corrispondeva a quello del punto. Avvicina un po’ il telefono, evita i riflessi sugli occhiali e segui il punto fino in fondo a ogni riga.');
+  }
+  modello = M; scrivi(KEY_CAL, { M, quando: Date.now() });
+  esito();
 }
-function showPrecision(){
-  const nl=S.err/(S.font*1.75),r=Math.max(1,Math.round(nl*2)/2);
-  S.state='calibdone';$('calGo').textContent='Rifai calibrazione';$('calGo').className='';
-  showCalMsg('Precisione: circa ±'+String(r).replace('.',',')+(r===1?' riga':' righe'),
-    nl>1.3?'Sbaglia di qualche riga. Puoi ingrandire il testo, così ogni riga è più alta e il segno cade giusto più spesso. Mentre leggi, tocca la riga giusta quando sbaglia: a ogni tocco impara.'
-           :'Va bene. Mentre leggi, se sbaglia riga toccala: a ogni tocco impara.',true,true,nl>1.3&&S.font<34);
+function esito() {
+  S.stato = 'fatta';
+  const passo = S.font * 1.75, righe = modello.errY / passo, incerto = modello.ox.s / (modello.ox.g * modello.W);   // quanto è netto il ritorno a capo
+  const liv = righe < 1.6 && incerto < .16 ? 0 : righe < 3 && incerto < .24 ? 1 : 2;
+  finestraCal({
+    h: ['Calibrazione buona', 'Calibrazione discreta', 'Calibrazione debole'][liv],
+    p: ['Puoi leggere. Se il segno finisce sulla riga sbagliata, tocca quella giusta: da lì in poi si corregge.',
+      'Puoi leggere, ma ogni tanto il segno può sbagliare di una o due righe. Tocca la riga giusta per correggerlo. Con il testo più grande sbaglia meno.',
+      'Il segno sbaglierà spesso. Rifalla con più luce davanti al viso e il telefono un po’ più vicino, oppure ingrandisci il testo.'][liv],
+    via: 'Rifai calibrazione', leggere: true, ingrandisci: liv > 0 && S.font < 34,
+  });
 }
-function finishCalib(){$('calib').hidden=true;$('tools').hidden=false;S.state='reading';onSince=offSince=0;cand=-1;paint()}
+function leggiOra() {
+  giro++; $('calib').hidden = true; $('tools').hidden = false;
+  S.stato = 'lettura'; S.segnata = false; tieniAcceso();
+  sb = new Segnalibro(modello); sb.lettore.impagina(S.lines); sb.lettore.vai(S.cur);
+  mostraRiga(false); chip('on', 'Ti seguo'); paint();
+}
 
-/* ---------- pausa / ripresa ---------- */
-function chip(cls,t){$('chip').className=cls;$('chipT').textContent=t;$('cam').className=cls}
-function pause(){if(S.state!=='reading')return;S.state='paused';chip('off','In pausa · segno messo');paint()}
-function resume(){
-  S.state='reading';chip('on','Ti seguo');
-  const c=S.lines[S.cur],tag=$('tag');
-  if(c){const vt=c.top-scrollY;if(vt<70||vt>innerHeight-80)scrollTo({top:c.top-innerHeight*.35,behavior:'smooth'});
-    tag.textContent='Riprendi da qui';tag.hidden=false;tag.classList.add('flash');
-    setTimeout(()=>{tag.classList.remove('flash');tag.textContent='Eri qui';paint()},2200)}
-  cand=-1;paint();
+/* ---------- pausa e ripresa ---------- */
+function chip(cls, t) { if ($('chipT').textContent !== t) $('chipT').textContent = t; $('chip').className = cls; if (S.stato === 'lettura') $('cam').className = cls; }
+function segna(t) { if (!sb || S.segnata) return; sb.pausa(t); fermati(); }
+function fermati() {
+  S.cur = sb.lettore.mostrata; S.segnata = true;
+  $('tag').classList.remove('flash'); chip('off', 'In pausa'); paint(); salvaPos();
+}
+let tagT;
+function ripresa() {
+  S.segnata = false; chip('on', 'Ti seguo'); mostraRiga(true);
+  const tag = $('tag'); tag.classList.add('flash'); tag.textContent = 'Riprendi da qui'; tag.hidden = false;
+  clearTimeout(tagT); tagT = setTimeout(() => { tag.classList.remove('flash'); paint(); }, 2200);
+  paint();
 }
 
 /* ---------- ciclo principale ---------- */
-function loop(){
+function loop() {
   requestAnimationFrame(loop);
-  const cam=$('cam');if(!fl||cam.readyState<2||cam.currentTime===lastVT)return;lastVT=cam.currentTime;
-  const now=performance.now();let res;try{res=fl.detectForVideo(cam,now)}catch(e){return}
-  const f=feat(res);
-  if(S.state==='calib'){if(collecting&&f&&!f.blink){const p=collecting(now-130);if(p)samples.push({vy:f.vy,vx:f.vx,x:p[0]*innerWidth,y:p[1]*innerHeight,yaw:f.yaw,pitch:f.pitch})}return}
-  if(S.state==='valid'){if(collecting&&f&&!f.blink){const p=collecting();vals.push([pred(S.W.y,f.vy),p[1]*innerHeight])}return}
-  if(S.state!=='reading'&&S.state!=='paused')return;
-  let st='off';
-  if(f&&f.blink){blinkSince||=now;st=now-blinkSince>2000?'off':'blink'}
-  else if(f){blinkSince=0;
-    recent.push({vy:f.vy,vx:f.vx});if(recent.length>12)recent.shift();
-    hist.push([pred(S.W.x,f.vx),pred(S.W.y,f.vy)]);if(hist.length>9)hist.shift();
-    const med=k=>hist.map(h=>h[k]).sort((a,b)=>a-b)[hist.length>>1];
-    gx+=(med(0)-gx)*.35;gy+=(med(1)-gy)*.35;
-    const H=innerHeight,W=innerWidth;
-    st=(gy>-.18*H&&gy<1.18*H&&gx>-.35*W&&gx<1.35*W&&Math.abs(f.yaw-S.yawC)<.45&&Math.abs(f.pitch-S.pitchC)<.45)?'on':'off';
-  }else blinkSince=0;
-  if(st==='on'){offSince=0;onSince||=now}else if(st==='off'){onSince=0;offSince||=now}
-  const g=$('gaze');g.hidden=!S.showGaze||st!=='on';g.style.left=gx+'px';g.style.top=gy+'px';
-  if(S.state==='reading'){
-    if(offSince&&now-offSince>700){pause();return}
-    if(st==='on'){chip('on','Ti seguo');track(now)}
-  }else if(onSince&&now-onSince>450)resume();
+  const cam = $('cam'), now = performance.now();
+  if (!stream || !volto || S.stato === 'setup' || S.stato === 'manuale') return;
+  if (cam.readyState < 2 || !cam.videoWidth || cam.currentTime === lastVT) {
+    if (now - lastFrame > 4000 && document.visibilityState === 'visible') { if (S.stato === 'lettura') segna(now); riaccendi(); }
+    return;
+  }
+  lastVT = cam.currentTime; lastFrame = now;
+  let res;
+  try { res = volto.detectForVideo(cam, now); guasti = 0; }
+  catch { if (++guasti === 5) passaACPU().catch(() => {}); return; }
+  const f = caratteristiche(res, cam.videoWidth / cam.videoHeight || 1);
+  if (S.stato === 'calibra') { campioni?.push({ t: now, f }); return; }
+  if (S.stato === 'attesa') { statoViso(f); return; }
+  if (S.stato !== 'lettura') return;
+  const ev = sb.fotogramma({ t: now, f, scroll: scrollY, vTop: 61, vBot: innerHeight, scorre: now - scrollT < 250 });
+  if (ev === 'pausa') fermati(); else if (ev === 'ripresa') ripresa(); else if (sb.stato === 'leggo') vaiA(sb.lettore.mostrata);
+  disegnaSguardo();
 }
-function track(now){
-  const li=nearestLine(gy+scrollY);
-  if(li!==cand){cand=li;candT=now;return}
-  const j=li-S.cur,need=(j===1)?300:(j===-1||j===2)?700:1500;
-  if(li!==S.cur&&now-candT>need)setCur(li);
+let visoT = 0;
+function statoViso(f) {
+  const now = performance.now(); if (now - visoT < 300) return; visoT = now;
+  const [c, t] = !f ? ['no', 'Non vedo il viso'] : f.Z > 60 ? ['no', 'Sei lontano: avvicina il telefono'] : f.Z < 18 ? ['no', 'Sei troppo vicino'] : ['ok', 'Ti vedo bene'];
+  $('calViso').className = c; if ($('calViso').textContent !== t) $('calViso').textContent = t;
+}
+function disegnaSguardo() {
+  const g = $('gaze'), p = S.sguardo && sb.gaze ? sb.sguardo() : null;
+  if (!p) { g.hidden = true; if (!sb.gaze) puntoG = null; return; }
+  puntoG = puntoG ? puntoG.map((v, i) => v + (p[i] - v) * .3) : p;
+  g.hidden = false; g.style.left = puntoG[0] + 'px'; g.style.top = puntoG[1] + 'px';
 }
 
 /* ---------- comandi ---------- */
-$('file').addEventListener('change',async e=>{const fl2=e.target.files[0];if(fl2)$('txt').value=await fl2.text()});
-$('reset').addEventListener('click',()=>{S.maxWord=-1;try{const d=load();d.word=0;d.maxWord=-1;localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}$('reset').textContent='Segno azzerato'});
-$('start').addEventListener('click',async()=>{
-  $('err').textContent='';
-  const text=$('txt').value.trim();if(!text){$('err').textContent='Incolla prima un testo.';return}
-  const d=load(),same=d.text&&d.text===text;
-  S.text=text;$('setup').hidden=true;$('reader').hidden=false;build(text);layout();
-  S.maxWord=same?(d.maxWord??-1):-1;S.cur=same?lineOfWord(d.word||0):0;paint();save();
-  if(same&&S.cur>0)scrollTo({top:S.lines[S.cur].top-innerHeight*.35});
-  wake();
-  try{await startCam();askCalib()}catch(e){
-    $('calib').hidden=true;$('setup').hidden=false;$('reader').hidden=true;S.state='setup';
-    $('err').textContent=e.name==='NotAllowedError'?'Serve il permesso per la fotocamera: consentilo dalle impostazioni del browser e riprova.':(e.message||'Non riesco ad avviare la fotocamera.');
+async function decodifica(file) {      // molti .txt italiani non sono in UTF-8
+  const b = await file.arrayBuffer();
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
+}
+$('file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) $('txt').value = await decodifica(f); e.target.value = ''; });
+$('reset').addEventListener('click', () => { scrivi(KEY_POS, { word: 0, font: S.font }); $('reset').textContent = 'Segno azzerato'; });
+function apri() {
+  $('err').textContent = ''; $('senza').hidden = true;
+  const text = $('txt').value.trim();
+  if (!text) { $('err').textContent = 'Incolla prima un testo.'; return false; }
+  const prima = leggi(KEY), p = leggi(KEY_POS), stesso = prima.text === text;
+  S.text = text; if (!stesso) scrivi(KEY, { text });
+  $('setup').hidden = true; $('reader').hidden = false; S.segnata = false; S.cur = 0; build(text); layout();
+  S.cur = stesso ? lineOfWord(p.word ?? prima.word ?? 0) : 0;
+  paint(); salvaPos(); mostraRiga(false);
+  return true;
+}
+function chiudi(errore) {
+  giro++; campioni = null; S.stato = 'setup'; sb = null; S.segnata = false; clearTimeout(tagT); $('tag').classList.remove('flash'); $('recal').hidden = false;
+  spegni(); chip('', 'Pronto');
+  $('calib').hidden = $('reader').hidden = $('tools').hidden = true; $('setup').hidden = false;
+  $('reset').textContent = 'Azzera segno'; if (S.text) $('txt').value = S.text;
+  $('err').textContent = errore || ''; $('senza').hidden = !errore; scrollTo(0, 0);
+  if (errore) $('senza').scrollIntoView({ block: 'end' });
+}
+$('start').addEventListener('click', async () => {
+  if (!apri()) return;
+  S.stato = 'avvio'; const io = ++giro;
+  finestraCal({ h: 'Un momento', p: 'Accendo la fotocamera e carico il riconoscimento del viso (pochi MB, solo la prima volta).' });
+  try {
+    await accendi();
+    if (io !== giro) { if (S.stato === 'setup') spegni(); return; }
+    if (modello && modello.W === innerWidth) leggiOra(); else chiediCalibrazione();
+  } catch (e) {
+    if (io !== giro) return;
+    chiudi(e.name === 'NotAllowedError' ? 'Serve il permesso per la fotocamera: consentilo dalle impostazioni del browser e riprova.'
+      : e.name === 'NotFoundError' ? 'Non trovo una fotocamera su questo dispositivo.'
+      : e.name === 'NotReadableError' ? 'La fotocamera è occupata da un’altra app: chiudila e riprova.'
+      : e.causa || e.constructor === Error ? e.message : 'Non riesco ad avviare la fotocamera.');
   }
 });
-$('calGo').addEventListener('click',calibrate);
-$('calRead').addEventListener('click',finishCalib);
-$('calFit').addEventListener('click',()=>{S.font=Math.min(34,Math.max(S.font+2,Math.round(S.err*1.15/1.75)));relayout();save();showPrecision()});
-$('recal').addEventListener('click',()=>{if(fl&&S.state!=='setup')askCalib()});
-$('edit').addEventListener('click',()=>{S.state='setup';chip('','Pronto');$('reader').hidden=true;$('tools').hidden=true;$('gaze').hidden=true;$('setup').hidden=false;$('txt').value=S.text||$('txt').value;$('reset').textContent='Azzera segno'});
-$('fMinus').addEventListener('click',()=>{S.font=Math.max(15,S.font-2);relayout();save()});
-$('fPlus').addEventListener('click',()=>{S.font=Math.min(34,S.font+2);relayout();save()});
-$('showGaze').addEventListener('click',()=>{S.showGaze=!S.showGaze;$('showGaze').textContent=S.showGaze?'Nascondi sguardo':'Mostra sguardo'});
-$('text').addEventListener('click',e=>{
-  const w=e.target.closest('span');if(!w||S.state==='setup')return;
-  const li=lineOfWord(S.words.indexOf(w));
-  if(recent.length&&S.W){const l=S.lines[li],ty=(l.top+l.bot)/2-scrollY,r=w.getBoundingClientRect(),tx=r.left+r.width/2;
-    recent.forEach(s=>{for(let k=0;k<3;k++)samples.push({vy:s.vy,vx:s.vx,x:tx,y:ty})});refit();gy=ty;gx=tx}
-  setCur(li,true);if(S.state==='paused')resume();
+$('senza').addEventListener('click', () => { if (!apri()) return; S.stato = 'manuale'; S.segnata = true; $('recal').hidden = true; chip('', 'Tocca una riga'); paint(); });
+$('calGo').addEventListener('click', e => { e.stopPropagation(); calibrazione(); });
+$('calRead').addEventListener('click', e => { e.stopPropagation(); leggiOra(); });
+$('calUsa').addEventListener('click', e => { e.stopPropagation(); modello = vecchia(); if (modello) leggiOra(); });
+$('calFit').addEventListener('click', e => { e.stopPropagation(); S.font = Math.min(34, S.font + 5); relayout(); salvaPos(); esito(); });
+$('calEsci').addEventListener('click', e => { e.stopPropagation(); if (modello && sb && viva()) leggiOra(); else chiudi(); });
+$('calib').addEventListener('click', () => { if (S.stato === 'calibra') interrompi(); });
+$('recal').addEventListener('click', () => { if (S.stato === 'lettura') { segna(performance.now()); chiediCalibrazione(); } });
+$('edit').addEventListener('click', () => { if (S.stato !== 'setup') chiudi(); });
+const corpo = d => { S.font = Math.max(15, Math.min(34, S.font + d)); relayout(); mostraRiga(false); salvaPos(); };
+$('fMinus').addEventListener('click', () => corpo(-2));
+$('fPlus').addEventListener('click', () => corpo(2));
+$('showGaze').addEventListener('click', () => { S.sguardo = !S.sguardo; $('gaze').hidden = true; $('showGaze').textContent = S.sguardo ? 'Nascondi sguardo' : 'Mostra sguardo'; });
+$('text').addEventListener('click', e => {
+  const w = e.target.closest('span'); if (!w) return;
+  const li = lineOfWord(S.words.indexOf(w));
+  if (S.stato === 'manuale') { S.cur = li; paint(); salvaPos(); return; }
+  if (S.stato !== 'lettura') return;
+  const r = w.getClientRects()[0], fermo = S.segnata;
+  sb.tocco(li, r.left + r.width / 2, scrollY); S.cur = li; S.segnata = false; chip('on', 'Ti seguo'); paint(); salvaPos();
+  if (fermo) ripresa();
 });
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.words.length)relayout()},200)});
-}
+addEventListener('scroll', () => { scrollT = performance.now(); }, { passive: true });
+let rt;
+addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    if (innerWidth === S.larg) return;      // è solo la barra del browser che va e viene
+    relayout();
+    if (modello && Math.abs(innerWidth - modello.W) > 40) {      // schermo ruotato: la calibrazione non vale più
+      modello = null;
+      if (S.stato === 'calibra') interrompi(); else if (S.stato === 'lettura' || S.stato === 'fatta') { segna(performance.now()); chiediCalibrazione(); }
+    }
+  }, 250);
+});
+// Il carattere arriva dopo il testo e sposta le righe: vanno rimisurate.
+document.fonts?.addEventListener?.('loadingdone', relayout);
+document.fonts?.ready.then(relayout);
 </script>
 </body>
 </html>
