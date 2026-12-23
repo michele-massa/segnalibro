@@ -26,3 +26,18 @@ export function segnaVisto(visti, text) { const h = impronta(text); return [...v
 
 export function titolo(text, max = 34) { const r = text.trim().split('\n')[0].trim(); return r.length <= max ? r : r.slice(0, max).replace(/\s+\S*$/, '') + '…'; }
 export function durata(text) { const n = text.split(/\s+/).filter(Boolean).length, m = Math.max(1, Math.round(n / 200)); return `${n.toLocaleString('it-IT')} ${n === 1 ? 'parola' : 'parole'}, circa ${m} ${m === 1 ? 'minuto' : 'minuti'}`; }
+
+/* ---------- testo protetto ----------
+   testo.txt = MARCA + base64(sale 16 byte, iv 12 byte, AES-256-GCM del testo); chiave = PBKDF2-SHA256 della password. */
+export const MARCA = 'SEGNALIBRO1:';
+const GIRI = 600000;
+export const cifrato = t => t.startsWith(MARCA);
+/** Maiuscole, trattini e spazi doppi non contano: le tastiere dei telefoni li mettono da sole. */
+export const pulisciPassword = p => p.normalize('NFKC').toLowerCase().split(/[\s-]+/).filter(Boolean).join(' ');
+/** Dà errore se la password non è quella giusta. */
+export async function decifra(t, password) {
+  const b = Uint8Array.from(atob(t.slice(MARCA.length).trim()), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pulisciPassword(password)), 'PBKDF2', false, ['deriveKey']);
+  const chiave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b.slice(0, 16), iterations: GIRI }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28) }, chiave, b.slice(28))).trim();
+}

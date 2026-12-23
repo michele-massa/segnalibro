@@ -50,12 +50,19 @@ label.file input{display:none}
 #err{color:var(--mark);font-weight:600;margin-top:12px}
 #senza{scroll-margin-bottom:16px}
 #arrivo{margin:0 0 14px}#arrivo p{color:var(--ink);font-weight:600;margin:0 0 8px}#arrivo p:empty{display:none}
+#serratura{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}#serratura input{flex:1 1 180px;min-height:44px;padding:0 12px;font:16px Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}#serratura input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #altro{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <section id="setup">
   <h1>Leggi, il segno lo mette lo sguardo</h1>
   <p>Incolla il testo o fallo mandare da Claude. La fotocamera frontale segue i tuoi occhi: le righe lette si colorano e, quando guardi altrove, compare il segno arancione dove eri arrivato.</p>
-  <div id="arrivo"><p id="arrivoT" role="status"></p><button id="altro" hidden></button></div>
+  <div id="arrivo"><p id="arrivoT" role="status"></p>
+    <form id="serratura" hidden>
+      <input type="text" autocomplete="username" value="Segnalibro" hidden>
+      <input type="password" id="psw" aria-label="Password dei testi" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <button type="button" id="pswVedi">Mostra</button><button id="pswApri">Apri</button>
+    </form>
+    <button id="altro" hidden></button></div>
   <textarea id="txt" aria-label="Testo da leggere"></textarea>
   <div class="row">
     <button class="main" id="start">Inizia a leggere</button>
@@ -115,11 +122,11 @@ label.file input{display:none}
 
 <script type="module">
 import { caratteristiche, calibra, Segnalibro } from './sguardo.js';
-import { scarica, nuovo, segnaVisto, titolo, durata } from './testo.js';
+import { scarica, nuovo, segnaVisto, titolo, durata, cifrato, decifra } from './testo.js?v=2';      // il numero cambia con il file: il browser può tenere in memoria quello vecchio
 
 const VER = '0.10.14', BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const KEY = 'segnalibro-v1', KEY_POS = 'segnalibro-pos', KEY_CAL = 'segnalibro-cal', KEY_ARR = 'segnalibro-arrivo';
+const KEY = 'segnalibro-v1', KEY_POS = 'segnalibro-pos', KEY_CAL = 'segnalibro-cal', KEY_ARR = 'segnalibro-arrivo', KEY_PSW = 'segnalibro-password';
 const $ = id => document.getElementById(id);
 const SAMPLE = `Questo è un testo di prova per vedere come funziona il segnalibro con lo sguardo. Leggilo con calma, riga dopo riga, come faresti con un articolo qualsiasi.
 
@@ -389,30 +396,52 @@ function chiudi(errore) {
 
 /* ---------- testo mandato da Claude ---------- */
 let arr = { visti: [], altro: null, ...leggi(KEY_ARR) }, controllo = 0;      // altro: l'altro testo a portata di mano, con il suo segno
+let chiuso = null, aprendo = false;      // testo protetto che aspetta la password
 function mostraAltro(msg) {
-  if (msg != null) $('arrivoT').textContent = msg;
+  if (msg || !chiuso) $('arrivoT').textContent = msg;
+  $('serratura').hidden = !chiuso || aprendo;
   $('altro').hidden = !arr.altro; if (arr.altro) $('altro').textContent = `Passa a «${titolo(arr.altro.text)}»`;
 }
 /** Mette in uso arr.altro e tiene da parte il testo attuale: non si perde mai niente. */
 function scambia() {
   const v = $('txt').value.trim(), entra = arr.altro; if (!entra) return;
   arr.altro = v && v !== SAMPLE.trim() && v !== entra.text ? { text: v, word: leggi(KEY).text === v ? leggi(KEY_POS).word || 0 : 0 } : null;
-  S.text = $('txt').value = entra.text; $('txt').scrollTop = 0; $('err').textContent = ''; $('reset').textContent = 'Azzera segno';
+  S.text = $('txt').value = entra.text; $('txt').scrollTop = 0; $('reset').textContent = 'Azzera segno';
   scrivi(KEY_ARR, arr); scrivi(KEY, { text: entra.text }); scrivi(KEY_POS, { word: entra.word, font: S.font });
 }
 async function controllaArrivo() {
   const ora = Date.now(); if (ora - controllo < 10000) return; controllo = ora;
   const a = await scarica(); if (!a || S.stato !== 'setup' || !nuovo(arr.visti, a)) return;
-  arr.visti = segnaVisto(arr.visti, a.text);
+  if (!cifrato(a.text)) { chiuso = null; accogli(a); return; }
+  if (chiuso?.text === a.text) return;                 // sta già aspettando la password
+  const psw = leggi(KEY_PSW).psw; chiuso = a;
+  if (psw) apriChiuso(psw, 'La password salvata non apre il testo nuovo. Scrivi quella giusta.');
+  else mostraAltro('È arrivato un testo protetto. Scrivi la password: la chiedo solo la prima volta.');
+}
+async function apriChiuso(psw, sbagliata) {
+  const a = chiuso; if (!a || aprendo) return;
+  aprendo = true; mostraAltro('Apro il testo protetto…');
+  let text = null; try { text = await decifra(a.text, psw); } catch { /* password sbagliata */ }
+  aprendo = false; if (chiuso !== a) return apriChiuso(psw, sbagliata);
+  if (text === null) { mostraAltro(sbagliata); return; }
+  chiuso = null; scrivi(KEY_PSW, { psw }); $('psw').value = '';
+  if (S.stato !== 'setup') { controllo = 0; mostraAltro(''); return; }      // nel frattempo si è messo a leggere: arriverà al ritorno
+  accogli({ text, segno: a.text });
+}
+function accogli(a) {
+  arr.visti = segnaVisto(arr.visti, a.segno || a.text);
+  if (!a.text) { scrivi(KEY_ARR, arr); mostraAltro(''); return; }
   const v = $('txt').value.trim();
-  if (v === a.text) { scrivi(KEY_ARR, arr); return; }
+  if (v === a.text) { scrivi(KEY_ARR, arr); mostraAltro(''); return; }
   arr.altro = { text: a.text, word: 0 };
   // Se si sta scrivendo o incollando altro, il testo nuovo aspetta sul pulsante.
   const libero = document.activeElement !== $('txt') && (!v || v === (S.text || SAMPLE).trim());
   if (libero) scambia(); else scrivi(KEY_ARR, arr);
   mostraAltro(libero ? `Testo nuovo da Claude: ${durata(a.text)}.` : 'È arrivato un testo nuovo da Claude.');
 }
-$('altro').addEventListener('click', () => { scambia(); mostraAltro(''); });
+$('serratura').addEventListener('submit', e => { e.preventDefault(); if ($('psw').value.trim()) apriChiuso($('psw').value, 'Password sbagliata: riprova.'); });
+$('pswVedi').addEventListener('click', () => { const i = $('psw'), v = i.type === 'password'; i.type = v ? 'text' : 'password'; $('pswVedi').textContent = v ? 'Nascondi' : 'Mostra'; });
+$('altro').addEventListener('click', () => { $('err').textContent = ''; scambia(); mostraAltro(''); });
 mostraAltro(''); controllaArrivo();
 $('start').addEventListener('click', async () => {
   if (!apri()) return;

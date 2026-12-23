@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FONTI, scarica, impronta, nuovo, segnaVisto, titolo, durata } from '../testo.js';
+import { FONTI, scarica, impronta, nuovo, segnaVisto, titolo, durata, cifrato, decifra } from '../testo.js';
 
 const finta = risposte => { const viste = []; const f = async url => { viste.push(url); const r = risposte[viste.length - 1]; if (r instanceof Error) throw r; return new Response(r[1], { status: r[0] }); }; f.viste = viste; return f; };
 
@@ -39,4 +39,15 @@ test('titolo e durata', () => {
   assert.equal(titolo('Quel ramo del lago di Como, che volge a mezzogiorno'), 'Quel ramo del lago di Como, che…');
   assert.equal(durata('una'), '1 parola, circa 1 minuto');
   assert.equal(durata('una '.repeat(1240)), '1240 parole, circa 6 minuti');
+});
+
+const CHIUSO = 'SEGNALIBRO1:yhyHrxqJQBGBQWuFp59RBQADYjGeP58BLmrLY4vV0xJQ/XEE9xx5qgBtt3LLPWr4nP+5z/237jLhbSvryydkXRt//WbAaSXgazWtq08=';      // scritto da cifra.py della skill, password «prova di test»
+test('apre il testo protetto scritto dalla skill', async () => {
+  assert.ok(cifrato(CHIUSO) && !cifrato('Un testo qualsiasi'));
+  assert.equal(await decifra(CHIUSO, 'prova di test'), 'Perché no?\n\n«Sì», disse. 👀');
+  assert.equal(await decifra(CHIUSO, ' Prova-Di  test '), 'Perché no?\n\n«Sì», disse. 👀');   // la tastiera del telefono mette maiuscole e spazi
+});
+test('password sbagliata o testo rovinato: errore, mai testo a caso', async () => {
+  await assert.rejects(decifra(CHIUSO, 'prova di testo'));
+  await assert.rejects(decifra(CHIUSO.slice(0, -8), 'prova di test'));
 });
