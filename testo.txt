@@ -1,1 +1,19 @@
-SEGNALIBRO1:Xvr95x45BKx/dUUEwEKqlO1HcEiaCgStQQvwXzNzQKSXaoAtgdurB5WTzK1TGmiUlUNEWry2g+UIlwL9BVa9qY+g8qTxC60cw3w5bzhUfyy4m69Gir/J+JoXJR62ZQzA8XLaioiqZeTrwUePfO588sDBQ9JjRz7AfJggSfalXfoICFC3HQiQ0boeh09KzYGwVAmT01kEEpm5zdB8UwxRG6H2M/ShwIFjosE0R09iGIxu/WCGFgMLpai+NI5JePeFT6W2qL8VHCtWIkb7laJDnZnsu8TmEoznQGlxGtVN1NFdmmmpQGeEl02WFK440spIeGByFDE6fMJWCMtRUnFfISDy+h8+h5baW37D9gU9fjKnJS8xU/FDKxFcFPX9A9xUkUf8k7D8RLLyPrKpjW8AxVItFa4my5k3WMqt2euLNogiCdaHtZhIIKOfydNxR1UBpp8eGKO1KnT9U5gwi/kl5QKyoTelbn3BzdWB8MZahyueO2WkKDV9FWsBfpjMHGl/12QvAj5aDZdEoffFKKzKTLy8n81lBLiVhpVv+FK88Kv1V6waO1srrKJu4ZxIvQ5a8YEi6Z81DbfqxvTaFDW/Ur4K+5QVmoWpOOyxYssMi7avuCBcRFfgAB3UUXNAyV77JcqX/ogMV94Zc1YIEbUbb/sjAESuqIiyahE3UB62rwpz70g80RR90e+GW8wwKBwGSmevhrsVZVNlihEygQBghIbN8H5nizwQkmyaYjnpgdbuXyaRqylg+NcXZSRz1u7UOZUn0YIRLl+KMEjrtsWRnbYJitmm0k+2xhV4Qe6/9yniK71rSaTt4MQmtFlbRw4hr3zOkno5XOZI44uGt2sgSY7R79lM1xkA/jU1s9qGkFPTSWYIuwY6AqhRPnDEOGGTXQwVOTBKPwhffvNLHfErFfvM7e34cpOSuHDUXS7GDS/PGIZNJoYXyLGom4hnn6SegIIKOk+72PCvyqDfCeXsozxzSibyKpMNaSO6xeeyqDqKgpuzrqRcxSziMz6VookaPk/trXlpzxQIlKuGUAg+gaatw4MLdomRsG9B4/8ppzk6BXcl5B1EooIgjZcObD/8magPkVOnvR0RP72jxWGNnc+cqn1xIsFBuyC11jirHdBz78kV/FszEBsxrytYecd9h6kjN6apn1GXluS+uhcLVZFpATuY5oHiMFJoiJYEeN6XYudNYWlplLsxWe2VQncsyEYBYnF95Jbx71ABr8CXSicnc+Upv06aLbP7RrfvpDL03QCgY47eMz+K3RzT/ITYGlEAr4EXKctQR9Fk9XCvBfa4cm7l9/ZaFls2eeV+V0DaN6JejAh61KTZDgcqfYKNj6QsGtbPIHMNSYfELkarvqxAdJHpAHKVPITbfvUwaqO4Oy+qtTTG3J4PehwdZ7M9NxnByHws/J7WbuqUps4lFS/r4++8mFwnuRroLz1KB36k65ZXa125M20dhQjjS6EGg9fbeNcGYhJc52wMXV7xS08MXdxhl/L61MWvNvJAdrxYn5kCLBZW2ToZULdjNWbJNKcu0kqWTWf06eK/IN+QFRakAGIAwf2fKbC2jr8NiI/7AA4e0lfr1QBUI1AElfmXHntNFkYmUrWOvNgfzuwqIjAkQYTe7McOac/9IaGt0OtcwhwWaGjLxtTmHTrgWVOJ+Dulr0Y5kZyQQWEyxikWdAxr82dkRKaXR6NhuaEjl9g+BRWfaqrfXZ6YUjUJS9qXSuNlbQkVAZZZXhxAVm1gVUL/RLPtZUnF9sJLNYRJWkISUdB5+l7kaCjqN4UjzzA/1R3/YVYiO0sXaQ==
+Rationale - Quanto sei sicuro? (persone che arrampicano in Italia)
+
+Naturalness → I prefer MB. MB has a human-like voice with good tonality during the whole conversation (example at 0:10). MA is a bit worst in timbre and tonality and has a strong foreign accent during the whole conversation (example at 0:43).
+
+Utility → Both good. MA and MB gave similarr estimate (about half a million) and both refused to invent an exact number, also when I insisted at 1:37 for MA and at 1:32 for MB. MA made a small mistake on the FASI member, but the main answer is still useful.
+
+Dynamics → Tie. Both MA and MB had a good conversation flow and answered in 1-2 second (example MA at 0:11 and MB at 0:10).
+
+Audio Quality → Both good. both MA and MB have good audio quality with no errors.
+
+Overall → MB is better. Utility (main dimension) is equal, so I decided based on naturalness. MA has a strong foreign accent and felt less natural
+
+Errros →
+
+MA Inaccurancy → MA at 0:20 and at 1:03 said almost 100.000 FASI members in April 2026, but its around 90.000 in 2026
+
+MA wrong accent → MA has a strong foreign accent during the whole conversation (example at 0:43).
+
+MA wrong language → MA said "interesting" in english at 0:11
